@@ -23,7 +23,7 @@
       <span class="sport soon">NFL<em>Soon</em></span>
     </div>
   </div>
-  <div class="subnav" aria-label="MLB sections"><div class="subin"><a class="subtab" href="index.html">Games</a><a class="subtab" href="players.html">Players</a><a class="subtab" href="glossary.html">Glossary</a><a class="subtab on" href="methods.html" aria-current="page">How it works</a></div></div>
+  <div class="subnav" aria-label="MLB sections"><div class="subin"><a class="subtab" href="index.html">Games</a><a class="subtab" href="players.html">Players</a><a class="subtab" href="predictor.html">Predictor</a><a class="subtab" href="glossary.html">Glossary</a><a class="subtab on" href="methods.html" aria-current="page">How it works</a></div></div>
 </nav>
 
 <main class="wrap methods">
@@ -39,6 +39,7 @@
     <li><a href="#tunnels">Pitch tunnels</a></li>
     <li><a href="#decisions">Bullpen decisions</a></li>
     <li><a href="#players">Player pages</a></li>
+    <li><a href="#predictor">Game predictor</a></li>
     <li><a href="#limits">Limits</a></li>
   </ul>
 
@@ -112,6 +113,20 @@
     </ul>
   </section>
 
+  <section class="card msec" id="predictor">
+    <span class="tag">Model</span>
+    <h2>Game predictor</h2>
+    <p>Each game is played out 10,000 times, one plate appearance at a time. Every batter and pitcher has a chance of each result (out, strikeout, walk, single, double, triple, homer), built from his 2026 plate appearances and pulled toward league average when he hasn't had many. A batter and a pitcher are combined against league average, with a league-wide lefty/righty adjustment. The starter faces about as many batters as he usually does, then the team's relievers take over. Parks scale hits up or down. A logistic step then adds home field and rescales the result.</p>
+    <div class="mstats" id="prdStats"></div>
+    <ul>
+      <li><b>No peeking.</b> Every rating uses only games from earlier dates. The exception is the actual starters and lineups, which teams post before first pitch. A lineup is the first nine different batters, so an early substitute can slip in.</li>
+      <li><b>One look at the test.</b> Inputs were chosen inside May–July only. The model was fit on May–July and scored once on August–September, then refit through September and scored once on the playoffs. Runner-advancement rates come from March–July.</li>
+      <li><b>What was left out.</b> Starter xwOBA, starter Stuff+, team run differential, bullpen rest, home/away splits, team-vs-team record and batter-vs-pitcher history were each added on top and checked. None improved the May–July predictions, so none are used. On the August–September games, adding head-to-head would have changed the Brier score by <span id="prdH2H">almost nothing</span>.</li>
+      <li><b>The breakdown</b> switches starters, lineups and bullpens to league average in every combination and averages what each one is worth (Shapley values). The rest is home field and park. The pieces add up to the gap from 50%.</li>
+    </ul>
+    <p>Known misses: the simulator leaves out errors, steals and wild pitches, so it scores too few runs (<span id="prdRuns">about 4.1 a side vs 4.5</span>) for both teams. It ignores injuries, who in the bullpen is available, and how managers use pitchers differently in October. The playoff result is only 40 games, so luck alone could move it several games either way. It hasn't been compared with betting odds.</p>
+  </section>
+
   <section class="card msec" id="limits">
     <span class="tag">Honesty</span>
     <h2>Limits</h2>
@@ -132,6 +147,7 @@
 
 <script src="data/models.js"></script>
 <script src="data/games.js"></script>
+<script src="data/predict.js"></script>
 <script src="methods.js"></script>
 <script src="glossary-terms.js"></script>
 <script src="tips.js"></script>

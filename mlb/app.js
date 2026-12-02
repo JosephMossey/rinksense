@@ -160,6 +160,12 @@
         `<span><a href="player.html?p=${pa.bat}"><b>${esc(name(pa.bat))}</b></a> ${pa.bs}HB · ${batterToday(pa.bat, pa.p0)}</span>`;
     }
 
+    function pregamePick() {
+      const g = window.RS_MLB_PREDICT && window.RS_MLB_PREDICT.picks.find((x) => x.pk === G.pk);
+      if (!g) return '';
+      const home = g.p > 0.5;
+      return `<div class="tunnel"><span class="gl">Predictor's pick, knowing the starters and lineups</span><div class="pv">${esc(home ? g.home : g.away)} ${pct(Math.max(g.p, 1 - g.p))}</div>${window.RSM.partsHTML(g.parts, g.away, g.home)}<a class="psub2" href="predictor.html">How the predictor works</a></div>`;
+    }
     function drawPitch() {
       const s = S[k];
       if (!s) {
@@ -167,7 +173,7 @@
         $('pitchCard').innerHTML = `<div class="pchead"><span class="ptname">First pitch</span><span class="pcall">${esc(T.away.abbr)} @ ${esc(T.home.abbr)}</span></div>
           <p class="pnote">${esc(name(pa.pit))} starts for ${esc(T.home.name)}. ${esc(name(pa.bat))} leads off for ${esc(T.away.name)}.</p>
           <p class="pnote dimmed">Press play or use the arrow keys. Win probability, the box score and every chart only show what has happened so far.</p>
-          <div><span class="gl">Pregame win probability</span><div class="pv">${pct(G.wp0)}<small>${esc(T.home.abbr)}</small></div><div class="psub2">Home-field edge from the model, before any pitch</div></div>`;
+          <div><span class="gl">Pregame win probability</span><div class="pv">${pct(G.wp0)}<small>${esc(T.home.abbr)}</small></div><div class="psub2">Home-field edge from the model, before any pitch</div></div>${pregamePick()}`;
         return;
       }
       const pa = P[s.a];

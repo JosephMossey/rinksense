@@ -31,5 +31,11 @@ window.RSM = (() => {
     const d = new Date(iso + 'T12:00:00');
     return isNaN(d) ? iso : d.toLocaleDateString('en-US', opts);
   };
-  return { PT, color, ptName, esc, ord, pct, spct, last, half, arrow, round, roundLabel, day };
+  // win-chance breakdown: signed bars, home team to the right
+  const PARTS = [['sp', 'Starting pitchers'], ['lu', 'Lineups'], ['pen', 'Bullpens'], ['home', 'Home field + park']];
+  const partsHTML = (parts, away, home) => `<div class="prparts">${PARTS.filter(([k]) => parts[k] != null).map(([k, l]) => {
+    const v = parts[k], w = Math.min(50, Math.abs(v) * 250), pts = (Math.abs(v) * 100).toFixed(1);
+    return `<div class="prrow"><span>${l}</span><div class="prtrk"><i class="${v >= 0 ? 'hm' : 'aw'}" style="${v >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></i></div><span class="prv">${pts === '0.0' ? 'even' : `${esc(v >= 0 ? home : away)} +${pts}`}</span></div>`;
+  }).join('')}</div>`;
+  return { partsHTML, PT, color, ptName, esc, ord, pct, spct, last, half, arrow, round, roundLabel, day };
 })();

@@ -43,6 +43,15 @@
       stat(t.r_whiff1_whiff2.toFixed(2), '1st-half whiff% → 2nd half', '') +
       stat(n(t.pitch_types), 'Pitcher pitch types', '100+ pitches in each half');
   }
+  const PV = window.RS_MLB_PREDICT && window.RS_MLB_PREDICT.V;
+  if (PV) {
+    const sgn = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(4)}`;
+    $('prdStats').innerHTML = stat(PV.test.brier.toFixed(3), 'Brier, Aug–Sep', `vs ${PV.test_home.brier.toFixed(3)} home field only`) +
+      stat(`${(PV.test.acc * 100).toFixed(1)}%`, 'Picked right', `${PV.test.right} of ${PV.test.n} games`) +
+      stat(`${PV.post.right} / ${PV.post.n}`, 'Playoffs', `Brier ${PV.post.brier.toFixed(3)}`) + stat(n(PV.train[0]), 'Training games', 'May–July');
+    $('prdH2H').textContent = `${sgn(PV.h2h_test.h2h_team)} (team vs team) and ${sgn(PV.h2h_test.h2h_bvp)} (batter vs pitcher)`;
+    $('prdRuns').textContent = `${PV.sim_rpg[0].toFixed(2)} a side vs ${((PV.act_rpg[0] + PV.act_rpg[1]) / 2).toFixed(2)} in real games`;
+  }
   if (M.profiles) {
     const p = M.profiles;
     $('priorPA').textContent = p.prior_pa;

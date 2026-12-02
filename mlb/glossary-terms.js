@@ -129,6 +129,11 @@ window.RSM_TERMS = [
     plain: 'The average squared gap between the forecast (say 70%) and what happened (1 or 0). The methods page uses it to compare the win-probability model with Statcast\'s and with a coin flip.',
     more: '#win-probability' },
 
+  { k: 'calib', cat: 'Game state', name: 'Calibration', alias: ['Calibration'],
+    short: 'Whether the percentages can be taken at face value: do 60% picks win 60% of the time?',
+    plain: 'Group the games a model gave about the same chance, then check how often those teams really won. A model can be well calibrated and still miss plenty of single games, because a 60% pick is supposed to lose 4 times in 10.',
+    more: '#predictor' },
+
   // ---------------- bat tracking ----------------
   { k: 'batspeed', cat: 'Bat tracking', name: 'Bat speed', alias: ['Bat speed'],
     short: 'How fast the sweet spot of the bat is moving at contact, in mph.',
