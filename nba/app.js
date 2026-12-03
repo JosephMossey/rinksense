@@ -13,7 +13,7 @@
 
   const made = new Date(D.made.replace(/Z$/, ':00Z'));
   $('nbTitle').textContent = D.games.length ? `${dd(D.date)}: ${D.games.length} game${D.games.length === 1 ? '' : 's'}` : `${dd(D.date)}: no games`;
-  $('nbLede').textContent = `Each game played out 10,000 times, possession by possession. Updated ${made.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET from ${D.season_games} games this season. Picks lock at tip-off and are never changed. It doesn't know about injuries.`;
+  $('nbLede').textContent = `Each game played out 10,000 times, possession by possession. Updated ${made.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET from ${D.season_games} games this season. Picks lock at tip-off and never change. It doesn't know about injuries.`;
 
   // ---------- the "why" explanation ----------
   function why(g) {
@@ -35,17 +35,22 @@
 
   // ---------- margin box ----------
   function margin(g) {
-    const m = g.margin, [p10, p25, p50, p75, p90] = m.q;
+    const m = g.margin, [p10, p25, p50, p75, p90] = m.q, a = g.away, h = g.home;
+    const by = (v, d = 0) => (Math.abs(v) < 0.5 ? 'Tie' : `${esc(v > 0 ? h : a)} by ${Math.abs(v).toFixed(d)}`);
+    const short = (v) => (v === 0 ? '0' : `${v > 0 ? h : a} +${Math.abs(v)}`);
     const lo = Math.min(-30, p10 - 4), hi = Math.max(30, p90 + 4), X = (v) => 8 + ((v - lo) / (hi - lo)) * 284;
     const svg = `<svg viewBox="0 0 300 50" class="mbox" role="img" aria-label="Spread of final margins">
       <line x1="8" y1="22" x2="292" y2="22" stroke="#1b2740"/><line x1="${X(0)}" y1="12" x2="${X(0)}" y2="38" stroke="#5a6883" stroke-dasharray="2 3"/>
       <line x1="${X(p10)}" y1="22" x2="${X(p90)}" y2="22" stroke="#8593ad" stroke-width="1.5"/><line x1="${X(p10)}" y1="16" x2="${X(p10)}" y2="28" stroke="#8593ad"/><line x1="${X(p90)}" y1="16" x2="${X(p90)}" y2="28" stroke="#8593ad"/>
       <rect x="${X(p25)}" y="13" width="${X(p75) - X(p25)}" height="18" fill="none" stroke="#e6ecf7"/><line x1="${X(p50)}" y1="11" x2="${X(p50)}" y2="33" stroke="#e6ecf7" stroke-width="2"/>
-      ${[p10, p50, p90].map((v) => `<text x="${X(v)}" y="47" font-size="9" fill="#8593ad" text-anchor="middle">${v > 0 ? '+' : ''}${v}</text>`).join('')}
-      <text x="${X(0)}" y="1" font-size="8" fill="#5a6883" text-anchor="middle" dominant-baseline="hanging">0</text></svg>`;
-    const st = (l, v, s) => `<div><span class="gl">${l}</span><b>${v}</b><small>${s}</small></div>`;
-    return `<div class="mstat6">${st('Mean', sgn(m.mean), 'points')}${st('Median', `${p50 > 0 ? '+' : ''}${p50}`, 'points')}${st('Std dev', m.sd.toFixed(1), 'points')}${st('80% range', `${p10} to ${p90 > 0 ? '+' : ''}${p90}`, '10th–90th pct')}${st('Overtime', `${(g.ot * 100).toFixed(1)}%`, 'tied after 48')}${st('Total', g.total, 'median points')}</div>${svg}
-      <p class="foot nbfoot">Home minus away, over all 10,000 sims. Box = middle half, whiskers = 10th–90th percentile. The model gives overtime too rarely (backtest: 2.5% vs 4.6% real).</p>`;
+      ${[p10, p50, p90].map((v) => `<text x="${X(v)}" y="47" font-size="9" fill="#8593ad" text-anchor="middle">${short(v)}</text>`).join('')}
+      <text x="${X(0) - 4}" y="1" font-size="8" fill="#ff8a80" text-anchor="end" dominant-baseline="hanging">◀ ${esc(a)} wins</text>
+      <text x="${X(0) + 4}" y="1" font-size="8" fill="#7aa0ff" dominant-baseline="hanging">${esc(h)} wins ▶</text></svg>`;
+    const st = (l, v, s, cls = '') => `<div><span class="gl">${l}</span><b class="${cls}">${v}</b><small>${s}</small></div>`;
+    const fav = m.mean >= 0 ? h : a, dog = fav === h ? a : h, upset = Math.round(Math.min(g.p, 1 - g.p) * 100);
+    return `<p class="nbplain">On average, ${esc(fav)} wins by about ${Math.abs(m.mean).toFixed(0)}. But a game usually ends up around ${m.sd.toFixed(0)} points away from that average, either way. That's why ${esc(dog)} still wins about ${upset} times out of 100.</p>
+      <div class="mstat6">${st('Average result', by(m.mean, 1), 'across 10,000 games')}${st('Middle result', by(p50), 'half the games go better, half worse')}${st('Typical swing', `± ${m.sd.toFixed(0)} pts`, 'how far a game usually lands from the average')}${st('8 in 10 games', `${by(p10)} to ${by(p90)}`, 'land somewhere in this range', 'sm')}${st('Overtime', `${(g.ot * 100).toFixed(1)}%`, 'tied after four quarters')}${st('Total points', g.total, 'both teams, middle result')}</div>${svg}
+      <p class="foot nbfoot">Every simulated final margin. The box holds the middle half of the games; the lines stretch to where 8 in 10 land. The model calls overtime too rarely (about 2.5% of games, vs 4.6% in real life).</p>`;
   }
 
   function card(g) {

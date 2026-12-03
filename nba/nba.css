@@ -19,7 +19,7 @@
 .whyh .hm { color: #7aa0ff; font-variant-numeric: tabular-nums; } .whyh .aw { color: var(--teamA); font-variant-numeric: tabular-nums; }
 .whyrow p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--soft); }
 .whynote { margin: 6px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
-.mstat6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.mstat6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mstat6 div { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; min-width: 0; }
 .mstat6 b { display: block; font-weight: 300; font-size: 18px; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mstat6 small { font-size: 10.5px; color: var(--muted); }
@@ -31,3 +31,6 @@
 .recrow small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
 #record, #record + .card { margin-bottom: 18px; }
 @media (max-width: 520px) { .mstat6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nbteam b { font-size: 26px; } }
+.nbplain { margin: 2px 0 10px; font-size: 13px; line-height: 1.6; color: var(--soft); border-top: 1px solid var(--line); padding-top: 10px; }
+.mstat6 b.sm { font-size: 14px; white-space: normal; line-height: 1.35; }
+.mstat6 + .mbox { margin-top: 14px; }
