@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA Methods · RINKSENSE</title>
+<meta name="description" content="How the RINKSENSE NBA predictor simulates games, how it was tested, and what it can't see.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../report.css">
+<link rel="stylesheet" href="nba.css">
+</head>
+<body>
+<nav class="sitenav">
+  <div class="navin">
+    <a class="brand" href="../index.html">RINKSENSE</a>
+    <div class="sports">
+      <a class="sport" href="../index.html">NHL</a>
+      <a class="sport" href="../mlb/index.html">MLB</a>
+      <a class="sport on" href="index.html">NBA</a>
+      <span class="sport soon">NFL<em>Soon</em></span>
+    </div>
+  </div>
+  <div class="subnav" aria-label="NBA sections"><div class="subin"><a class="subtab" href="index.html">Tonight</a><a class="subtab" href="index.html#record">Track record</a><a class="subtab on" href="methods.html" aria-current="page">How it works</a></div></div>
+</nav>
+
+<main class="wrap methods">
+  <a class="back" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Tonight's games</a>
+  <h1>How it works</h1>
+  <p class="lede">A team-level game simulator: every possession is played out, and every game 10,000 times. This page covers what goes in, how it was tested, and what it can't see.</p>
+
+  <section class="card msec" id="data">
+    <span class="tag">Source</span>
+    <h2>The data</h2>
+    <p><b>History:</b> every play of the 2020-21 through 2025-26 seasons, from the public shufinskiy/nba_data collection of NBA.com play-by-play. Each game's events are counted into box scores: two- and three-point attempts and makes, free throws, turnovers, offensive and defensive rebounds. For every one of the 7,712 games, the counted points match the final score.</p>
+    <p><b>This season:</b> team box scores from ESPN's public game feed, fetched once each morning. NBA.com refuses automated requests from this computer, so it isn't used for the current season. One test game matched NBA.com's counts except for a single end-of-quarter heave.</p>
+  </section>
+
+  <section class="card msec" id="sim">
+    <span class="tag">Model</span>
+    <h2>The simulator</h2>
+    <p>Every possession can end in a turnover, a two-shot free-throw trip, or a field goal. Each shot is a two or a three, made or missed, and a miss can be rebounded by the offense for another try. Each team has a rate for every step on offense, and allows a rate on defense. In a game, the offense's rate and the other team's defense are combined against the league average. Each team gets the same number of possessions, set by both teams' usual pace. A tie after regulation adds five-minute overtimes. Free-throw shooting belongs only to the shooting team.</p>
+    <ul>
+      <li><b>Team rates</b> are last season's, pulled toward league average (rosters change), mixed with this season's box scores from earlier dates. This season counts more with every game played.</li>
+      <li><b>Home court</b> and <b>the second night of a back-to-back</b> nudge shooting up or down by the average amount they were worth in 2021-24.</li>
+      <li><b>Spread:</b> treating possessions as independent makes games swing too much (blowouts ease off, close games tighten up). So each simulated score is pulled toward its average by a fixed factor measured on 2021-24.</li>
+      <li><b>Win chance</b> is the share of the 10,000 simulations the team wins, with one small calibration step fit on 2021-24.</li>
+      <li><b>"Why"</b> switches last season, this season, home court and rest on and off in every combination and averages what each adds (Shapley values).</li>
+    </ul>
+    <div class="mstats" id="chosen"></div>
+  </section>
+
+  <section class="card msec" id="test">
+    <span class="tag">Honesty</span>
+    <h2>How it was tested</h2>
+    <p>Settings were chosen only on 2021-22 through 2023-24. Then every regular-season game of 2024-25 and 2025-26 was predicted once, the same way the live version runs: only last season's play-by-play and this season's earlier box scores, never anything from later.</p>
+    <div class="mstats" id="test2"></div>
+    <p>It clearly beats always picking the home team. It ties a much simpler model that uses only each team's average point margin. At the team level, the simulator's value is the detail: margins, totals, overtime and the explanations. It doesn't add accuracy.</p>
+  </section>
+
+  <section class="card msec" id="limits">
+    <span class="tag">Honesty</span>
+    <h2>What it can't see</h2>
+    <ul class="limit">
+      <li>Injuries, rest days and lineups. A star sitting out moves a game a lot, and this model won't know. ESPN's feed does list injuries, so it could be added later.</li>
+      <li>Trades and roster changes, except as they show up in this season's results.</li>
+      <li>Overtime: it predicts too few overtimes (about 2.5% of games vs 4.6% in reality), because real close games end tied more often than random possessions do.</li>
+      <li>Players and tracking. This is team-level only; player-by-player simulation needs this season's play-by-play, which isn't freely available here.</li>
+      <li>Betting markets. It hasn't been compared with betting lines, which are usually very hard to beat.</li>
+    </ul>
+  </section>
+
+  <footer class="sitefoot">
+    <span>Not betting advice.</span>
+    <span>Built by Joseph Mossey</span>
+  </footer>
+</main>
+
+<script src="data/model.js"></script>
+<script>
+(() => {
+  const V = window.RS_NBA_MODEL; if (!V) return;
+  const st = (v, l, s) => `<div class="mstat"><div class="gl">${l}</div><div class="kv">${v}</div><small>${s}</small></div>`;
+  const c = V.chosen;
+  document.getElementById('chosen').innerHTML = st(`${Math.round(c.rho * 100)}%`, 'Last season carried over', 'the rest is league average') +
+    st(c.K, 'Games for this season to count half', 'mixing weight') + st(`${c.home_pts.toFixed(1)}`, 'Home court', 'points') +
+    st(`${c.rest_pts.toFixed(1)}`, 'Back-to-back', 'points lost') + st(c.c.toFixed(2), 'Spread factor', 'measured on 2021-24');
+  document.getElementById('test2').innerHTML = st(V.test.brier.toFixed(3), 'Brier, 2024-26', `vs ${V.test_home.brier.toFixed(3)} picking home`) +
+    st(`${(V.test.acc * 100).toFixed(1)}%`, 'Picked right', `${V.test.right} of ${V.test.n}`) +
+    st(V.test_margin.brier.toFixed(3), 'Simple margin model', `${(V.test_margin.acc * 100).toFixed(1)}% right`) +
+    st(`${V.pts.sim} / ${V.pts.real}`, 'Points per team', 'simulated / real') + st(V.margin.z_sd.toFixed(2), 'Spread check', '1.00 = the right width');
+})();
+</script>
+</body>
+</html>

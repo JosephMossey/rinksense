@@ -1,0 +1,33 @@
+/* RINKSENSE NBA predictor. Builds on ../styles.css and ../mlb/mlb.css (bars, stat boxes, lists). */
+.nbgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 16px; margin-bottom: 18px; }
+.nbcard { padding: 16px 18px 14px; min-width: 0; }
+.nbtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.tag { font-size: 11px; color: var(--soft); border: 1px solid var(--line-2); border-radius: 6px; padding: 2px 7px; }
+.tag.lock { color: var(--gold); border-color: rgba(255, 209, 102, .45); }
+.nbteam { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 4px 0; font-size: 15px; font-weight: 500; }
+.nbteam span { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.nbteam small { font-size: 11.5px; font-weight: 400; color: var(--muted); }
+.nbteam b { font-weight: 300; font-size: 30px; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.nbbar { margin: 8px 0 10px; }
+.nbline { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--soft); margin-bottom: 10px; }
+.whybtn { background: none; border: none; padding: 0; color: var(--gold); font: 500 13px Inter, sans-serif; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.whybtn:focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
+.whybox { border-top: 1px solid var(--line); padding-top: 10px; margin-bottom: 12px; }
+.whyrow { padding: 6px 0; }
+.whyh { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.whyh b { font-weight: 500; }
+.whyh .hm { color: #7aa0ff; font-variant-numeric: tabular-nums; } .whyh .aw { color: var(--teamA); font-variant-numeric: tabular-nums; }
+.whyrow p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--soft); }
+.whynote { margin: 6px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.mstat6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.mstat6 div { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; min-width: 0; }
+.mstat6 b { display: block; font-weight: 300; font-size: 18px; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mstat6 small { font-size: 10.5px; color: var(--muted); }
+.mbox { display: block; width: 100%; margin-top: 10px; }
+.mbox text { font-family: Inter, sans-serif; }
+.nbfoot { margin: 4px 0 0; }
+.recrow { display: grid; grid-template-columns: minmax(0, 1fr) 80px 90px; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid #152036; font-size: 13px; }
+.recrow:first-child { border-top: none; }
+.recrow small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+#record, #record + .card { margin-bottom: 18px; }
+@media (max-width: 520px) { .mstat6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nbteam b { font-size: 26px; } }

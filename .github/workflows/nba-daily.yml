@@ -1,0 +1,36 @@
+name: NBA daily picks
+
+# Every morning: pull last night's results from ESPN, re-rate every team, simulate today's games,
+# grade finished picks, and commit the NBA data files. Picks for games that have started are never changed.
+on:
+  schedule:
+    - cron: "0 14 * * *"     # 14:00 UTC = 9 AM ET in winter, 10 AM ET in summer (GitHub can start a little late)
+  workflow_dispatch: {}      # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write
+
+concurrency: nba-daily
+
+jobs:
+  picks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pandas requests scikit-learn pyarrow
+      - name: Reuse ESPN box scores from earlier runs
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../raw/nba/espn
+          key: espn-${{ github.run_id }}
+          restore-keys: espn-
+      - run: python scripts/nba_daily.py
+      - name: Commit today's picks
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nba/data/today.js nba/data/record.js nba/data/picks.json
+          git diff --cached --quiet || (git commit -m "NBA picks $(date -u +%F)" && git push)

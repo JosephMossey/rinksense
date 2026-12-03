@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA Predictor · RINKSENSE</title>
+<meta name="description" content="Tonight's NBA games, each simulated 10,000 times possession by possession, with a locked track record.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../report.css">
+<link rel="stylesheet" href="../players.css">
+<link rel="stylesheet" href="../mlb/mlb.css">
+<link rel="stylesheet" href="nba.css">
+</head>
+<body>
+<nav class="sitenav">
+  <div class="navin">
+    <a class="brand" href="../index.html">RINKSENSE</a>
+    <div class="sports">
+      <a class="sport" href="../index.html">NHL</a>
+      <a class="sport" href="../mlb/index.html">MLB</a>
+      <a class="sport on" href="index.html" aria-current="page">NBA</a>
+      <span class="sport soon">NFL<em>Soon</em></span>
+    </div>
+  </div>
+  <div class="subnav" aria-label="NBA sections"><div class="subin"><a class="subtab on" href="index.html" aria-current="page">Tonight</a><a class="subtab" href="index.html#record">Track record</a><a class="subtab" href="methods.html">How it works</a></div></div>
+</nav>
+
+<main class="wrap plist">
+  <header class="phero">
+    <div class="eyebrow" id="nbEye">NBA · Game predictor</div>
+    <h1 class="ptitle1" id="nbTitle">Tonight's games</h1>
+    <p class="lede" id="nbLede"></p>
+  </header>
+  <div class="nbgrid" id="nbGames"></div>
+
+  <section class="card rsec" id="record">
+    <div class="chead"><span class="ctitle">Track record</span><span class="csub" id="recSub"></span></div>
+    <div class="mstats prstats" id="recStats"></div>
+    <div class="prlist" id="recList"></div>
+  </section>
+
+  <section class="card rsec">
+    <div class="chead"><span class="ctitle">Backtest: two seasons it never saw</span><span class="csub"><a href="methods.html#test" style="color:var(--dim)">How it was tested</a></span></div>
+    <div class="mstats prstats" id="btStats"></div>
+    <p class="foot" id="btFoot"></p>
+  </section>
+
+  <footer class="sitefoot">
+    <span>History: play-by-play from shufinskiy/nba_data (NBA.com). This season: ESPN box scores. Team-level only: no injuries or lineups. Not betting advice. <a href="methods.html">How it works</a></span>
+    <span>Built by Joseph Mossey</span>
+  </footer>
+</main>
+
+<script src="data/model.js"></script>
+<script src="data/today.js"></script>
+<script src="data/record.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
