@@ -9,6 +9,7 @@ Writes nba/data/today.js and keeps nba/data/picks.json: a pick can change until 
 then it is locked and never edited; finished games get graded.
 """
 import argparse
+from collections import defaultdict
 import json
 import time
 from datetime import datetime, timedelta, timezone
@@ -19,7 +20,9 @@ import numpy as np
 import pandas as pd
 import requests
 
+import nba_espn as E
 import nba_model as nm
+import nba_today_players as tp
 
 HERE = Path(__file__).resolve().parents[1]
 RAW = HERE.parent / "raw" / "nba"
@@ -59,13 +62,8 @@ def board(day, fresh):
 
 def team_rows(event, date):
     """Box-score counts for both teams of a finished game, in the same shape as the history."""
-    path = CACHE / f"box_{event['id']}.json"
-    if path.exists():
-        s = json.loads(path.read_text(encoding="utf-8"))
-    else:                                            # keep only the two team box scores, not the full ~400 KB summary
-        full = get(f"{API}/summary?event={event['id']}")
-        s = {"boxscore": {"teams": [{"team": t["team"], "statistics": t["statistics"]} for t in full["boxscore"]["teams"]]}}
-        path.write_text(json.dumps(s), encoding="utf-8")
+    g = E.game(event["id"])                          # cached: team + player box scores and a slim play-by-play
+    s = {"boxscore": {"teams": g["teams"]}}
     rows = {}
     comp = {c["team"]["id"]: c for c in event["competitions"][0]["competitors"]}
     for t in s["boxscore"]["teams"]:
@@ -85,11 +83,11 @@ def team_rows(event, date):
         r["poss"] = r["fga2"] + r["fga3"] - r["oreb"] + r["tov"] + 0.44 * r["fta"]
     for x, y in ((a, b), (b, a)):
         rows[x]["opp_poss"] = rows[y]["poss"]
-    return list(rows.values())
+    return list(rows.values()), E.player_rows(g, event["id"], pd.Timestamp(date))
 
 
 def season_so_far(today):
-    rows, slate = [], []
+    rows, prow, slate = [], [], []
     day = datetime.strptime(SEASON_START, "%Y-%m-%d").date()
     while day <= today:
         sb = board(day, fresh=(today - day).days <= 1)
@@ -100,13 +98,15 @@ def season_so_far(today):
             if day == today:
                 slate.append(e)
             elif st == "post":
-                rows += team_rows(e, day)
+                tr, pr = team_rows(e, day)
+                rows += tr
+                prow += pr
         day += timedelta(days=1)
     X = pd.DataFrame(rows)
     if len(X):
         X = X.sort_values(["date", "gid", "home"]).reset_index(drop=True)
         X["b2b"] = (X.groupby("team").date.diff().dt.days == 1).astype(int)
-    return X, slate
+    return X, pd.DataFrame(prow), slate
 
 
 def team_info(R, t, lg):
@@ -177,6 +177,45 @@ def predict(R, a, hm, b2b_a, b2b_h, M, seed):
             "edges": {hm: edges(R.team(hm, "o"), R.team(a, "d"), lg, lg_h), a: edges(R.team(a, "o"), R.team(hm, "d"), lg, -lg_h)}}
 
 
+def player_part(e, a, hm, g, R, book, L, XP, M, PM, names):
+    """10,000 player-by-player simulations: box scores, injuries, form and one sample game."""
+    import nba_players as npl
+    inj = E.game(e["id"], final=False)["injuries"]             # fresh: tonight's injury list
+    rng = np.random.default_rng(int(e["id"]) % 100000 + 7)
+    sh_side, kh = tp.build_side(hm, a, R, book, L, XP, inj, npl.NSIM, rng)
+    sa_side, ka = tp.build_side(a, hm, R, book, L, XP, inj, npl.NSIM, rng)
+    pace = R.team_pace(a) * R.team_pace(hm) / R.pace0
+    sh, sa = M["h"] - M["rest"] * g["b2b"][hm], -M["h"] - M["rest"] * g["b2b"][a]
+    team_hist = defaultdict(list)
+    for (gid_, t_), x_ in XP.sort_values("date").groupby(["gid", "team"], sort=False):
+        team_hist[t_].append(dict(zip(x_.pid, x_["min"])))
+    fh = tp.team_features_live(PM, book, kh, sh_side, team_hist[hm])
+    fa = tp.team_features_live(PM, book, ka, sa_side, team_hist[a])
+    A, H, ot, ba, bh, dra, drh = npl.sim_game(sh_side, sa_side, rng, sh, sa, pace, PM["c"])
+    stk = PM.get("stack", [0.0, 1.0])               # the combined model replaced the player-only calibration
+    st = lambda p: float(1 / (1 + np.exp(-(stk[0] + stk[1] * nm.lg_(np.clip(p, 1e-3, 1 - 1e-3))))))
+    q = np.percentile(H - A, [10, 25, 50, 75, 90])
+    log, score = tp.sample_game(sh_side, sa_side, hm, a, M, pace, sh, sa, np.random.default_rng(int(e["id"]) % 1000 + 3), names)
+    p_raw = float((H > A).mean())
+    final = None
+    if "final" in PM:                                      # the combined model: team + player sims + styles/form/missing (as kept)
+        F = PM["final"]
+        v = {"lt": nm.lg_(np.clip(g["p"], 1e-3, 1 - 1e-3)), "lp": nm.lg_(np.clip(p_raw, 1e-3, 1 - 1e-3))}
+        for k_ in npl.STYLE_KEYS + ["form", "missing"]:
+            key = f"st_{k_}" if k_ in npl.STYLE_KEYS else k_
+            v["d_" + k_] = fh[key] - fa[key]
+        z = F["b0"] + sum(cf * (v[c_] - mu) / sd for c_, cf, mu, sd in zip(F["cols"], F["coef"], F["mu"], F["sd"]))
+        final = float(1 / (1 + np.exp(-z)))
+    mb = PM.get("margin_blend")
+    m_final = float(mb[0] + mb[1] * g["margin"]["mean"] + mb[2] * float((H - A).mean())) if mb else None
+    return {"final": final, "m_final": m_final, "feat": {hm: {k_: round(v_, 3) for k_, v_ in fh.items() if k_ != "missing_list"}, a: {k_: round(v_, 3) for k_, v_ in fa.items() if k_ != "missing_list"}},
+            "missing": {hm: fh["missing_list"], a: fa["missing_list"]},
+            "player": {"p": round(st(p_raw), 4), "p_raw": round(p_raw, 4), "margin": {"mean": round(float((H - A).mean()), 1), "sd": round(float((H - A).std()), 1), "q": [int(x) for x in q]},
+                       "pts": [round(float(A.mean()), 1), round(float(H.mean()), 1)], "ot": round(float((ot > 0).mean()), 4), "total": int(np.median(A + H))},
+            "box": {hm: tp.box_out(kh, bh, drh, sh_side["avail"], sh_side["mins"]), a: tp.box_out(ka, ba, dra, sa_side["avail"], sa_side["mins"])},
+            "sample": {"log": log, "final": [score["a"], score["h"]]}}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date")
@@ -197,7 +236,23 @@ def main():
         M, lgp, pacep = P["M"], np.array(P["lg"]), P["pace"]
         prev = {t: {"o": np.array(v["o"]), "d": np.array(v["d"]), "pace": v["pace"]} for t, v in P["teams"].items()}
     R = nm.Ratings(prev, lgp, pacep, M["rho"], M["K"])
-    X, slate = season_so_far(today)
+    X, XP, slate = season_so_far(today)
+    PM = json.loads((RAW / "players_model.json").read_text()) if (RAW / "players_model.json").exists() else json.loads((OUT / "players_prior.json").read_text())["PM"]
+    if (RAW / "player_games.parquet").exists():
+        book, _, matched = tp.prior_book(XP)
+        (OUT / "players_prior.json").write_text(json.dumps({"PM": PM, "c": {k: v.tolist() for k, v in book.c.items()}, "recent": dict(book.recent), "matched": matched}))
+    else:                                                     # GitHub Action: saved copy of last season's player numbers
+        PP = json.loads((OUT / "players_prior.json").read_text())
+        import nba_players as npl
+        book = npl.Book()
+        for k_, v in PP["c"].items():
+            book.c[k_] = np.array(v)
+        for k_, v in PP["recent"].items():
+            book.recent[k_] = v
+    if len(XP):
+        book.add(XP.sort_values("date"))
+    L = book.league()
+    names = XP.drop_duplicates("pid", keep="last").set_index("pid").short.to_dict() if len(XP) else {}
     for _, day in X.groupby("date", sort=True) if len(X) else []:
         for _, g in day.iterrows():
             R.add(g, day[(day.gid == g.gid) & (day.team != g.team)].iloc[0], g.team)
@@ -220,6 +275,11 @@ def main():
         if state == "pre" or e["id"] not in picks:
             if state == "pre":
                 g.update(predict(R, a, hm, g["b2b"][a], g["b2b"][hm], M, seed=int(e["id"]) % 100000))
+                g.update(player_part(e, a, hm, g, R, book, L, XP, M, PM, names))
+                if g.get("final") is not None:               # the combined model sets the pick; "Why" gets a players line
+                    g["team_p"] = g["p"]
+                    g["p"] = round(g["final"], 4)
+                    g["parts"]["players"] = round(g["p"] - g["team_p"], 4)
                 picks[e["id"]] = {"date": str(today), "time": e["date"], "away": a, "home": hm, "p": g["p"], "made": now,
                                   "margin": g["margin"]["mean"]}
             else:

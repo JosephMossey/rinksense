@@ -1,7 +1,7 @@
 /* RINKSENSE NBA predictor page: tonight's simulated games, locked track record, backtest. */
 (() => {
   'use strict';
-  const D = window.RS_NBA_TODAY, P = window.RS_NBA_PICKS || {}, V = window.RS_NBA_MODEL;
+  const D = window.RS_NBA_TODAY, P = window.RS_NBA_PICKS || {}, V = window.RS_NBA_MODEL, PM = window.RS_NBA_PMODEL;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pct = (p) => `${Math.round(p * 100)}%`;
@@ -13,7 +13,7 @@
 
   const made = new Date(D.made.replace(/Z$/, ':00Z'));
   $('nbTitle').textContent = D.games.length ? `${dd(D.date)}: ${D.games.length} game${D.games.length === 1 ? '' : 's'}` : `${dd(D.date)}: no games`;
-  $('nbLede').textContent = `Each game played out 10,000 times, possession by possession. Updated ${made.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET from ${D.season_games} games this season. Picks lock at tip-off and never change. It doesn't know about injuries.`;
+  $('nbLede').textContent = `Each game played out 10,000 times, possession by possession, player by player. Updated ${made.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET from ${D.season_games} games this season. Injuries come from ESPN's list at the time of the run. Picks lock at tip-off and never change.`;
 
   // ---------- the "why" explanation ----------
   function why(g) {
@@ -27,15 +27,26 @@
     const home = `Teams score about ${V ? V.chosen.home_pts.toFixed(1) : '2'} more points at home than away, measured on 2021-24. This line also holds a small correction from the calibration step.`;
     const tired = [a, h].filter((t) => g.b2b[t]);
     const rest = tired.length ? `${tired.map(esc).join(' and ')} played last night. Teams on the second night of a back-to-back scored about ${V ? V.chosen.rest_pts.toFixed(1) : '2'} fewer points in 2021-24.` : 'Neither team played last night, so rest is even.';
+    const STN = { creator: 'scoring creators', bigcreator: 'big creators', shooter: 'spot-up shooters', rimbig: 'rim-running bigs', forward: 'versatile forwards', passer: 'pass-first guards' };
+    const mixTxt = (t) => {
+      const f = g.feat && g.feat[t]; if (!f) return '';
+      const top = Object.keys(STN).map((k) => [k, f['st_' + k] || 0]).sort((x, y) => y[1] - x[1]).slice(0, 2);
+      return `${esc(t)} leans on ${top.map(([k, v]) => `${STN[k]} (${Math.round(v * 100)}% of minutes)`).join(' and ')}`;
+    };
+    const fm = (t) => (g.feat && g.feat[t] ? `${g.feat[t].form >= 0 ? '+' : '−'}${Math.abs(g.feat[t].form * 100).toFixed(0)}%` : '');
+    const miss = (t) => (g.missing && g.missing[t] && g.missing[t].length ? `${esc(t)} is missing ${g.missing[t].map(esc).join(', ')}` : '');
+    const used = PM && PM.final ? PM.final.cols : [];
+    const playersTxt = g.parts.players == null ? '' : `The player-by-player simulation plays tonight's actual rosters: who is out (from ESPN's injury list), each player's own shooting, passing and rebounding, and his minutes. ${[miss(h), miss(a)].filter(Boolean).join('. ') || 'No regular rotation player is out on either side'}. Recent form, last 10 games vs his season: ${esc(h)}'s rotation ${fm(h)}, ${esc(a)}'s ${fm(a)}. ${mixTxt(h)}; ${mixTxt(a)}. ${used.some((c) => c.startsWith('d_st')) ? 'Playstyle mix is part of the final model.' : 'Playstyle mix and the other extras were tested and only kept if they improved predictions on 2024-25 (see How it works).'}`;
     const edge = (t) => (g.edges[t] || []).map(([v, k]) => `${RATE[k]} (${sgn(v)} per 100)`).join(' and ');
-    return `<div class="whybox">${line('prior', 'Last season', lastS)}${line('season', 'This season so far', thisS)}${line('home', 'Home court', home)}${line('rest', 'Rest', rest)}
+    return `<div class="whybox">${line('prior', 'Last season', lastS)}${line('season', 'This season so far', thisS)}${line('home', 'Home court', home)}${line('rest', 'Rest', rest)}${p.players != null ? line('players', 'Players: who is in, form and playstyles', playersTxt) : ''}
       <div class="whyrow"><div class="whyh"><b>Where the points come from</b></div><p>${esc(h)}'s offense against ${esc(a)}'s defense: the biggest pieces are ${edge(h)}. ${esc(a)}'s offense against ${esc(h)}'s defense: ${edge(a)}. Each is how many points per 100 possessions that piece adds compared with a league-average matchup.</p></div>
       <p class="whynote">Each piece is what it adds when switched on, averaged over every order of switching them on (Shapley values), so they add up to ${esc(fav)}'s edge over 50%. Amounts are percentage points of win chance, not basketball points.</p></div>`;
   }
 
   // ---------- margin box ----------
   function margin(g) {
-    const m = g.margin, [p10, p25, p50, p75, p90] = m.q, a = g.away, h = g.home;
+    const m = (g.player && g.player.margin) || g.margin, [p10, p25, p50, p75, p90] = m.q, a = g.away, h = g.home;
+    const ot = g.player ? g.player.ot : g.ot, total = g.player ? g.player.total : g.total;
     const by = (v, d = 0) => (Math.abs(v) < 0.5 ? 'Tie' : `${esc(v > 0 ? h : a)} by ${Math.abs(v).toFixed(d)}`);
     const short = (v) => (v === 0 ? '0' : `${v > 0 ? h : a} +${Math.abs(v)}`);
     const lo = Math.min(-30, p10 - 4), hi = Math.max(30, p90 + 4), X = (v) => 8 + ((v - lo) / (hi - lo)) * 284;
@@ -49,8 +60,34 @@
     const st = (l, v, s, cls = '') => `<div><span class="gl">${l}</span><b class="${cls}">${v}</b><small>${s}</small></div>`;
     const fav = m.mean >= 0 ? h : a, dog = fav === h ? a : h, upset = Math.round(Math.min(g.p, 1 - g.p) * 100);
     return `<p class="nbplain">On average, ${esc(fav)} wins by about ${Math.abs(m.mean).toFixed(0)}. But a game usually ends up around ${m.sd.toFixed(0)} points away from that average, either way. That's why ${esc(dog)} still wins about ${upset} times out of 100.</p>
-      <div class="mstat6">${st('Average result', by(m.mean, 1), 'across 10,000 games')}${st('Middle result', by(p50), 'half the games go better, half worse')}${st('Typical swing', `± ${m.sd.toFixed(0)} pts`, 'how far a game usually lands from the average')}${st('8 in 10 games', `${by(p10)} to ${by(p90)}`, 'land somewhere in this range', 'sm')}${st('Overtime', `${(g.ot * 100).toFixed(1)}%`, 'tied after four quarters')}${st('Total points', g.total, 'both teams, middle result')}</div>${svg}
+      <div class="mstat6">${st('Average result', by(m.mean, 1), 'across 10,000 games')}${st('Middle result', by(p50), 'half the games go better, half worse')}${st('Typical swing', `± ${m.sd.toFixed(0)} pts`, 'how far a game usually lands from the average')}${st('8 in 10 games', `${by(p10)} to ${by(p90)}`, 'land somewhere in this range', 'sm')}${st('Overtime', `${(ot * 100).toFixed(1)}%`, 'tied after four quarters')}${st('Total points', total, 'both teams, middle result')}</div>${svg}
       <p class="foot nbfoot">Every simulated final margin. The box holds the middle half of the games; the lines stretch to where 8 in 10 land. The model calls overtime too rarely (about 2.5% of games, vs 4.6% in real life).</p>`;
+  }
+
+  // ---------- projected box score ----------
+  const STYLE = { creator: 'Scoring creator', bigcreator: 'Big creator', shooter: 'Spot-up shooter', rimbig: 'Rim-running big', forward: 'Versatile forward', passer: 'Pass-first guard' };
+  const ARROW = (k) => `<span class="farrow f${k > 0 ? 'u' : k < 0 ? 'd' : 'n'}" style="transform:rotate(${-k * 22.5}deg)" title="Form ${k > 0 ? '+' : ''}${k} of 4">→</span>`;
+  function boxHTML(g) {
+    if (!g.box) return '';
+    const tab = (t, on) => `<button class="bxtab${on ? ' on' : ''}" data-t="${esc(t)}">${esc(g.names[t])}</button>`;
+    const table = (t) => {
+      const rows = g.box[t].map((r) => {
+        const tag = r.status ? `<small class="inj">${esc(r.status)}${r.detail ? ` · ${esc(r.detail)}` : ''}</small>` : '';
+        if (!r.plays) return `<tr class="out"><td>${esc(r.name)}${tag}</td><td colspan="6">Out</td></tr>`;
+        return `<tr><td>${esc(r.name)} <span class="pos">${esc(r.pos)}${r.style ? ` · ${esc(STYLE[r.style] || r.style)}` : ''}</span>${r.plays < 1 ? `<small class="inj">${esc(r.status)}: plays in ${Math.round(r.plays * 100)}% of sims</small>` : tag}</td><td>${r.min}</td><td>${r.pts.toFixed(0)}</td><td>${r.reb.toFixed(0)}</td><td>${r.ast.toFixed(0)}</td><td>${r.tpm.toFixed(0)}</td><td>${ARROW(r.form)}</td></tr>`;
+      }).join('');
+      return `<table class="bxt" data-t="${esc(t)}"${t === g.home ? '' : ' hidden'}><thead><tr><th>Player</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th><th>Form</th></tr></thead><tbody>${rows}</tbody></table>`;
+    };
+    return `<div class="bx"><div class="gl bxh">Projected box score · middle result of 10,000 games</div><div class="bxtabs">${tab(g.home, true)}${tab(g.away, false)}</div>
+      ${table(g.home)}${table(g.away)}
+      <p class="foot nbfoot">Minutes come from each player's last five games, with injured players' minutes shared out to teammates. Injuries are from ESPN's list this morning. Form: last 10 games against his season, on points + rebounds + assists per 36 minutes (${ARROW(-4)} well below · ${ARROW(0)} normal · ${ARROW(4)} well above). Playstyle groups come from how each player shoots, passes and rebounds (2023-25 data). Typical miss on a player's points in testing: ${PM ? PM.player_pts.mae_sim.toFixed(1) : '–'} points.</p></div>`;
+  }
+  function sampleHTML(g) {
+    if (!g.sample) return '';
+    const [fa, fh] = g.sample.final;
+    const rows = g.sample.log.map(([t, s, txt, as, hs]) => `<li class="${s}"><span class="st">${esc(t)}</span><span>${esc(txt)}</span><span class="ss">${as}–${hs}</span></li>`).join('');
+    return `<details class="smp"><summary>Watch one of the 10,000 games, play by play <small>${esc(g.away)} ${fa} – ${fh} ${esc(g.home)}</small></summary><ol>${rows}</ol>
+      <p class="foot nbfoot">One random simulation, not a forecast of what will happen. Game clock is spread evenly over possessions.</p></details>`;
   }
 
   function card(g) {
@@ -60,10 +97,11 @@
     const ph = Math.round(g.p * 100);
     const row = (t, v, cls, side) => `<div class="nbteam"><span><i class="tdot ${cls}"></i>${esc(g.names[t])} <small>${g.rec[t][0]}-${g.rec[t][1]} · ${side}${g.b2b[t] ? ' · 2nd night of back-to-back' : ''}</small></span><b>${v}%</b></div>`;
     const full = g.margin != null;
+    const exp_ = g.m_final != null ? g.m_final : g.margin ? g.margin.mean : 0;
     return `<article class="card nbcard">${head}${row(a, 100 - ph, 'a', 'away')}${row(h, ph, 'd', 'home')}
       <div class="prbar nbbar"><i style="width:${100 - ph}%"></i><i style="width:${ph}%"></i></div>
-      ${full ? `<div class="nbline"><span>Expected: ${esc(g.margin.mean >= 0 ? h : a)} by ${Math.abs(g.margin.mean).toFixed(1)} · ${g.pts[0].toFixed(0)}–${g.pts[1].toFixed(0)}</span><button class="whybtn" aria-expanded="false">Why ${pct(Math.max(g.p, 1 - g.p))}?</button></div>
-      <div class="whywrap" hidden>${why(g)}</div>${margin(g)}` : `<p class="foot nbfoot">Locked earlier at ${esc(h)} ${pct(g.p)}.</p>`}</article>`;
+      ${full ? `<div class="nbline"><span>Expected: ${esc(exp_ >= 0 ? h : a)} by ${Math.abs(exp_).toFixed(1)}</span><button class="whybtn" aria-expanded="false">Why ${pct(Math.max(g.p, 1 - g.p))}?</button></div>
+      <div class="whywrap" hidden>${why(g)}</div>${margin(g)}${boxHTML(g)}${sampleHTML(g)}` : `<p class="foot nbfoot">Locked earlier at ${esc(h)} ${pct(g.p)}.</p>`}</article>`;
   }
   $('nbGames').innerHTML = D.games.map(card).join('') || '<p class="empty">No NBA games today.</p>';
   $('nbGames').addEventListener('click', (e) => {
@@ -75,6 +113,13 @@
     b.textContent = open ? 'Hide why' : b.dataset.orig;
   });
   document.querySelectorAll('.whybtn').forEach((b) => { b.dataset.orig = b.textContent; });
+  $('nbGames').addEventListener('click', (e) => {
+    const b = e.target.closest('.bxtab');
+    if (!b) return;
+    const box = b.closest('.bx');
+    box.querySelectorAll('.bxtab').forEach((x) => x.classList.toggle('on', x === b));
+    box.querySelectorAll('.bxt').forEach((x) => { x.hidden = x.dataset.t !== b.dataset.t; });
+  });
 
   // ---------- track record ----------
   const graded = Object.entries(P).filter(([, p]) => p.final).sort((x, y) => y[1].date.localeCompare(x[1].date));
@@ -89,12 +134,16 @@
   }).join('') : '<p class="pnote" style="padding:0 0 10px">No finished picks yet. Each pick is saved before tip-off and graded the next morning, misses included.</p>';
 
   // ---------- backtest ----------
-  if (V) {
+  if (PM && PM.test) {
+    const T_ = PM.test, [d, lo, hi] = PM.vs_team;
+    $('btStats').innerHTML = stat(T_.final.brier.toFixed(3), 'Brier, combined', `vs ${T_.home.brier.toFixed(3)} always picking home`) +
+      stat(`${(T_.final.acc * 100).toFixed(1)}%`, 'Picked right', `${T_.final.right.toLocaleString('en-US')} of ${PM.n.toLocaleString('en-US')} games, 2025-26`) +
+      stat(T_.team.brier.toFixed(3), 'Team model alone', `${(T_.team.acc * 100).toFixed(1)}% right`) +
+      stat(`${PM.margin_rmse.final.toFixed(1)}`, 'Margin miss (RMSE)', 'points per game');
+    $('btFoot').textContent = `Every 2025-26 regular-season game, predicted from earlier games only, with settings chosen on 2024-25. The combined model (team simulator + player simulator + playstyle mix + missing rotation minutes) beat the team model alone by ${Math.abs(d).toFixed(4)} in Brier score (95% interval ${lo} to ${hi}): a small edge, but not luck. In testing it knew who actually played; live, it relies on the morning injury list.`;
+  } else if (V) {
     $('btStats').innerHTML = stat(V.test.brier.toFixed(3), 'Brier', `vs ${V.test_home.brier.toFixed(3)} always picking home`) +
-      stat(`${(V.test.acc * 100).toFixed(1)}%`, 'Picked right', `${V.test.right.toLocaleString('en-US')} of ${V.test.n.toLocaleString('en-US')} games`) +
-      stat(V.test_margin.brier.toFixed(3), 'Simple margin model', `${(V.test_margin.acc * 100).toFixed(1)}% right · same rules`) +
-      stat(`${V.margin.rmse.toFixed(1)}`, 'Margin miss (RMSE)', 'points per game');
-    $('btFoot').textContent = `2024-25 and 2025-26, every regular-season game, predicted the way the live version works: last season's play-by-play plus this season's box scores from earlier dates. It clearly beats picking the home team (95% interval for the Brier gap ${V.vs_home[1]} to ${V.vs_home[2]}). It ties a simple model built only on each team's average point margin (${V.vs_margin[1]} to ${V.vs_margin[2]}): the simulator adds the margin, overtime and scoring detail, not extra accuracy.`;
+      stat(`${(V.test.acc * 100).toFixed(1)}%`, 'Picked right', `${V.test.right} of ${V.test.n} games`);
   }
   window.RS_NBA_PAGE = { games: D.games.length };
 })();

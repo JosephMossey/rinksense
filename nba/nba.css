@@ -34,3 +34,26 @@
 .nbplain { margin: 2px 0 10px; font-size: 13px; line-height: 1.6; color: var(--soft); border-top: 1px solid var(--line); padding-top: 10px; }
 .mstat6 b.sm { font-size: 14px; white-space: normal; line-height: 1.35; }
 .mstat6 + .mbox { margin-top: 14px; }
+/* box score, form arrows, sample game */
+.bx { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+.bxh { margin-bottom: 8px; }
+.bxtabs { display: flex; gap: 4px; margin-bottom: 6px; }
+.bxtab { background: none; border: 1px solid var(--line-2); border-radius: 7px; color: var(--muted); font: 500 12px Inter, sans-serif; padding: 4px 10px; cursor: pointer; }
+.bxtab.on { color: var(--text); background: var(--card-2); }
+.bxt { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.bxt th { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); font-weight: 500; text-align: right; padding: 5px 4px; position: static; background: none; }
+.bxt td { text-align: right; padding: 6px 4px; border-top: 1px solid #152036; color: var(--soft); font-variant-numeric: tabular-nums; }
+.bxt th:first-child, .bxt td:first-child { text-align: left; }
+.bxt td:first-child { color: var(--text); font-weight: 500; }
+.bxt .pos { color: var(--dim); font-size: 10.5px; font-weight: 400; }
+.bxt .inj { display: block; color: var(--teamA); font-size: 10.5px; font-weight: 400; }
+.bxt tr.out td { color: var(--dim); }
+.farrow { display: inline-block; font-size: 14px; line-height: 1; }
+.farrow.fu { color: #7bd389; } .farrow.fd { color: var(--teamA); } .farrow.fn { color: var(--muted); }
+.smp { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+.smp summary { cursor: pointer; font-size: 13px; color: var(--gold); }
+.smp summary small { color: var(--muted); margin-left: 6px; }
+.smp ol { list-style: none; margin: 8px 0 0; padding: 0; max-height: 320px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.smp li { display: grid; grid-template-columns: 70px minmax(0, 1fr) 60px; gap: 8px; padding: 5px 0; border-top: 1px solid #152036; font-size: 12px; color: var(--soft); }
+.smp li.h span:nth-child(2) { color: #9fb8ff; } .smp li.a span:nth-child(2) { color: #ffb3ac; }
+.smp .st { color: var(--dim); font-variant-numeric: tabular-nums; } .smp .ss { text-align: right; font-variant-numeric: tabular-nums; }

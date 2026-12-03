@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../styles.css">
 <link rel="stylesheet" href="../report.css">
+<link rel="stylesheet" href="../mlb/mlb.css">
 <link rel="stylesheet" href="nba.css">
 </head>
 <body>
@@ -52,6 +53,34 @@
     <div class="mstats" id="chosen"></div>
   </section>
 
+  <section class="card msec" id="players">
+    <span class="tag">Model</span>
+    <h2>The player-by-player simulator</h2>
+    <p>The second simulator plays each game one possession at a time, with real players. Each possession, one player finishes it: picked by his expected minutes and how much of the offense he usually uses. His own rates decide whether he turns it over, gets fouled, or shoots a two or a three, and whether it goes in (adjusted for the other team's defense, home court and rest). Misses are rebounded by a teammate or an opponent, picked by minutes and rebounding rate, and made shots can be assisted by a teammate. Every simulated game produces a full box score.</p>
+    <ul>
+      <li><b>Player rates</b> are this season's play-by-play and box scores, plus half of last season's, plus a fixed amount of league average so a few games can't swing them. Last season's players are matched to ESPN's by name, because NBA.com and ESPN use different player IDs.</li>
+      <li><b>Minutes</b> are each player's average over his last five games. Players ESPN lists as Out don't play, and their minutes go to teammates. Doubtful, Questionable and Day-To-Day players play in 25%, 50% and 60% of the simulations.</li>
+      <li><b>Minutes for past games</b> were rebuilt from substitutions in the play-by-play. Every team's minutes add up to 240 (plus overtime), and players' points add up to the team score in 99.99% of games.</li>
+    </ul>
+  </section>
+
+  <section class="card msec" id="styles">
+    <span class="tag">Model</span>
+    <h2>Playstyles</h2>
+    <p>Neither data source has positions for past seasons, so players are grouped by how they actually play. The grouping uses seven numbers per player: how much of the offense he uses, how many of his shots are threes, how often he gets to the line, assists, offensive and defensive rebounds, and turnovers. The six groups come from 2023-24 and 2024-25 players with 400+ minutes (k-means), so the test season never shaped them.</p>
+    <div class="mstats" id="styleStats"></div>
+  </section>
+
+  <section class="card msec" id="combined">
+    <span class="tag">Model</span>
+    <h2>The combined model</h2>
+    <p>The final win chance blends everything in one logistic model. It starts from the team simulator's win chance and the player simulator's win chance, then tests extras one group at a time: each team's playstyle mix, its rotation's recent form, and the usual rotation minutes it's missing. An extra stays only if it lowers the error in a walk-forward check inside 2024-25, where the model is fit on earlier games and predicts the next block. The model was then fit on 2024-25 and scored once on 2025-26.</p>
+    <div class="mstats" id="combStats"></div>
+    <table class="prabl" id="combAbl" style="width:100%;margin:8px 0"></table>
+    <p id="combNote"></p>
+    <p>One difference from the team-model test: here the backtest knows who actually played in each game, standing in for the injury report. That's what the live version gets from ESPN each morning. Injury reports are usually right but not always, so the live results may be a little worse.</p>
+  </section>
+
   <section class="card msec" id="test">
     <span class="tag">Honesty</span>
     <h2>How it was tested</h2>
@@ -64,10 +93,11 @@
     <span class="tag">Honesty</span>
     <h2>What it can't see</h2>
     <ul class="limit">
-      <li>Injuries, rest days and lineups. A star sitting out moves a game a lot, and this model won't know. ESPN's feed does list injuries, so it could be added later.</li>
+      <li>Late scratches. Injuries come from ESPN's list at the time of the morning run, so anyone ruled out later in the day is still counted as playing.</li>
+      <li>Who guards whom, and real lineups. The simulator picks players by minutes, not by actual five-man units.</li>
       <li>Trades and roster changes, except as they show up in this season's results.</li>
       <li>Overtime: it predicts too few overtimes (about 2.5% of games vs 4.6% in reality), because real close games end tied more often than random possessions do.</li>
-      <li>Players and tracking. This is team-level only; player-by-player simulation needs this season's play-by-play, which isn't freely available here.</li>
+      <li>Player tracking (movement off the ball). No public tracking exists for recent seasons, so it isn't used.</li>
       <li>Betting markets. It hasn't been compared with betting lines, which are usually very hard to beat.</li>
     </ul>
   </section>
@@ -79,6 +109,7 @@
 </main>
 
 <script src="data/model.js"></script>
+<script src="data/players_model.js"></script>
 <script>
 (() => {
   const V = window.RS_NBA_MODEL; if (!V) return;
@@ -91,6 +122,19 @@
     st(`${(V.test.acc * 100).toFixed(1)}%`, 'Picked right', `${V.test.right} of ${V.test.n}`) +
     st(V.test_margin.brier.toFixed(3), 'Simple margin model', `${(V.test_margin.acc * 100).toFixed(1)}% right`) +
     st(`${V.pts.sim} / ${V.pts.real}`, 'Points per team', 'simulated / real') + st(V.margin.z_sd.toFixed(2), 'Spread check', '1.00 = the right width');
+  const PM = window.RS_NBA_PMODEL;
+  if (PM && PM.test) {
+    const T_ = PM.test, N = { creator: 'Scoring creator', bigcreator: 'Big creator', shooter: 'Spot-up shooter', rimbig: 'Rim-running big', forward: 'Versatile forward', passer: 'Pass-first guard' };
+    const C = PM.styles.centres;
+    document.getElementById('styleStats').innerHTML = Object.keys(N).map((k) => st(N[k], `${Math.round(C[k][1] * 100)}% threes`, `${C[k][0].toFixed(0)} plays used / 36 · ${C[k][3].toFixed(1)} ast · ${(C[k][4] + C[k][5]).toFixed(1)} reb`)).join('');
+    document.getElementById('combStats').innerHTML = st(T_.final.brier.toFixed(3), 'Combined, Brier', `${(T_.final.acc * 100).toFixed(1)}% right · 2025-26`) +
+      st(T_.team.brier.toFixed(3), 'Team model alone', `${(T_.team.acc * 100).toFixed(1)}% right`) + st(T_.player.brier.toFixed(3), 'Player sim alone', `${(T_.player.acc * 100).toFixed(1)}% right`) +
+      st(`${PM.player_pts.mae_sim.toFixed(1)} vs ${PM.player_pts.mae_avg.toFixed(1)}`, 'Player points miss', 'simulated vs his average so far');
+    const NM = { styles: 'Playstyle mix', form: 'Rotation form', missing: 'Rotation minutes missing', player_sim: 'Player simulator (vs team model alone)' };
+    document.getElementById('combAbl').innerHTML = '<tr><td>Input</td><td>Log loss change, 2024-25 check</td><td></td></tr>' + Object.entries(PM.ablation).map(([k, v]) => `<tr><td>${NM[k] || k}</td><td>${v.dll >= 0 ? '+' : '−'}${Math.abs(v.dll).toFixed(4)}</td><td>${k === 'player_sim' ? (v.dll > 0.0005 ? 'helps' : 'about the same') : v.kept ? 'kept' : 'left out'}</td></tr>`).join('');
+    const [d, lo, hi] = PM.vs_team;
+    document.getElementById('combNote').textContent = `Combined vs team model on 2025-26: Brier change ${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(4)} (95% interval ${lo} to ${hi}; negative is better). For the player-sim line, a positive number means removing the player simulator would make predictions worse.`;
+  }
 })();
 </script>
 </body>
