@@ -83,14 +83,8 @@
     finalTable: (rows) => `<div class="tablebox nfbx"><table class="bxt"><thead><tr><th>Player</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th><th>FG</th><th>Stl</th><th>Blk</th></tr></thead><tbody>${rows.map((r) => (r.dnp
       ? `<tr class="out"><td>${esc(r.name)}</td><td colspan="8">${esc(r.dnp)}</td></tr>`
       : `<tr><td>${esc(r.name)} <span class="pos">${esc(r.pos)}</span></td><td>${r.min}</td><td>${r.pts}</td><td>${r.reb}</td><td>${r.ast}</td><td>${r.tpm}</td><td>${r.fgm}/${r.fga}</td><td>${r.stl}</td><td>${r.blk}</td></tr>`)).join('')}</tbody></table></div>`,
-    compare: (proj, fin) => {
-      const m = window.RSHist.match(fin), out = [];
-      proj.filter((r) => r.plays && r.min >= 15).forEach((r) => {
-        const f = m(r.name), nm = esc(r.name.replace(/^(\S)\S*\s+/, '$1. ')), v = (k) => (f && !f.dnp ? f[k] : null);
-        out.push([`${nm} pts`, Math.round(r.pts), v('pts')], [`${nm} reb`, Math.round(r.reb), v('reb')], [`${nm} ast`, Math.round(r.ast), v('ast')]);
-      });
-      return out;
-    },
+    // Compare tab: each cell is actual / projected
+    cols: ['min', 'pts', 'reb', 'ast', 'tpm'].map((k) => ({ h: { min: 'Min', pts: 'Pts', reb: 'Reb', ast: 'Ast', tpm: '3PM' }[k], a: (f) => f[k], p: (r) => Math.round(r[k]) })),
   };
   function boxHTML(g) {
     if (!g.box) return '';

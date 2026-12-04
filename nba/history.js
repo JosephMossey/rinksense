@@ -52,13 +52,16 @@ window.RSHist = (() => {
       tables.push(`<div class="hv" data-v="final" data-t="${esc(t)}"${t === h ? '' : ' hidden'}>${cfg.finalTable(F.box[t] || [])}</div>`);
       if (g.box) {
         tables.push(`<div class="hv" data-v="proj" data-t="${esc(t)}" hidden>${cfg.projTable(g, t)}</div>`);
+        // one box score, every cell "actual / projected"
         const pp = cfg.proj(g), real = t === h ? sh : sa;
-        const rows = [[`${esc(t)} points`, pp ? Math.round(t === h ? pp[1] : pp[0]) : null, real], ...cfg.compare(g.box[t] || [], F.box[t] || [])];
-        const tr = rows.map(([l, p, r]) => {
-          const d = p != null && r != null ? Math.round(r - p) : null;
-          return `<tr><td>${l}</td><td class="hm">${p ?? '–'}</td><td>${r ?? '–'}</td><td class="${d == null ? '' : d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d == null ? '–' : sg(d)}</td></tr>`;
-        }).join('');
-        tables.push(`<div class="hv" data-v="cmp" data-t="${esc(t)}" hidden><div class="tablebox nfbx"><table class="bxt hcmp"><thead><tr><th>Stat</th><th>Projected</th><th>Actual</th><th>Diff</th></tr></thead><tbody>${tr}</tbody></table></div></div>`);
+        const projRows = (g.box[t] || []).filter((r) => r.plays), finRows = F.box[t] || [];
+        const pm = match(projRows), seen = new Set();
+        const rows = finRows.map((f) => { const p = pm(f.name); if (p) seen.add(p); return [f.name, f, p]; })
+          .concat(projRows.filter((p) => !seen.has(p)).map((p) => [p.name, null, p]));
+        const cell = (a, p) => (a == null && p == null ? '–' : `<b>${a ?? '–'}</b><span class="hm"> / ${p ?? '–'}</span>`);
+        const tr = rows.map(([nm, f, p]) => `<tr><td>${esc(nm.replace(/^(\S)\S*\s+/, '$1. '))}</td>${cfg.cols.map((c) => `<td>${f && f.dnp ? (c === cfg.cols[0] ? '<span class="hm">DNP</span>' : '') : cell(f ? c.a(f) : null, p ? c.p(p) : null)}</td>`).join('')}</tr>`).join('');
+        tables.push(`<div class="hv" data-v="cmp" data-t="${esc(t)}" hidden><div class="hpts">${esc(t)} points <b>${real}</b><span class="hm"> / ${pp ? Math.round(t === h ? pp[1] : pp[0]) : '–'}</span><small>Actual / projected</small></div>
+          <div class="tablebox nfbx"><table class="bxt hcmp"><thead><tr><th>Player</th>${cfg.cols.map((c) => `<th>${c.h}</th>`).join('')}</tr></thead><tbody>${tr}</tbody></table></div></div>`);
       }
     }
     return `<article class="card nbcard hcard"><div class="nbtop"><span class="gl">${cfg.when(g.time)}</span><span class="tag">${esc(F.status || 'Final')}</span></div>

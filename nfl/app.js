@@ -48,16 +48,19 @@
     proj: (g) => g.pts || null,
     projTable: (g, t) => projTable(g, t, false),
     finalTable: (rows) => `<div class="tablebox nfbx"><table class="bxt"><thead><tr><th>Player</th><th>C/Att</th><th>Pass</th><th>TD/INT</th><th>Car</th><th>Rush</th><th>Rec/Tgt</th><th>Rec yds</th><th>TD</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.att ? `${r.cmp}/${r.att}` : '–'}</td><td>${r.att ? r.pass_yds : '–'}</td><td>${r.att ? `${r.pass_td} / ${r.int}` : '–'}</td><td>${dash(r.car)}</td><td>${r.car ? r.rush_yds : '–'}</td><td>${r.tgt || r.rec ? `${r.rec || 0}/${r.tgt || 0}` : '–'}</td><td>${r.tgt || r.rec ? r.rec_yds : '–'}</td><td>${(r.rush_td || 0) + (r.rec_td || 0) || '–'}</td></tr>`).join('')}</tbody></table></div>`,
-    compare: (proj, fin) => {
-      const m = window.RSHist.match(fin), out = [];
-      proj.filter((r) => r.plays).forEach((r) => {
-        const f = m(r.name), nm = esc(r.name.replace(/^(\S)\S*\s+/, '$1. '));
-        if (r.att) out.push([`${nm} pass yds`, r.pass_yds, f ? f.pass_yds || 0 : null]);
-        if (r.car >= 3) out.push([`${nm} rush yds`, r.rush_yds, f ? f.rush_yds || 0 : null]);
-        if (r.tgt >= 2) out.push([`${nm} rec yds`, r.rec_yds, f ? f.rec_yds || 0 : null]);
-      });
-      return out;
-    },
+    // Compare tab: each cell is actual / projected (projected numbers are the middle of 10,000 sims, so they can be fractions)
+    cols: (() => {
+      const n = (v) => (v ? Math.round(v) : null);
+      return [
+        { h: 'C–Att', a: (f) => (f.att ? `${f.cmp}–${f.att}` : null), p: (r) => (r.att ? `${Math.round(r.cmp)}–${Math.round(r.att)}` : null) },
+        { h: 'Pass', a: (f) => (f.att ? f.pass_yds : null), p: (r) => (r.att ? Math.round(r.pass_yds) : null) },
+        { h: 'TD–INT', a: (f) => (f.att ? `${f.pass_td}–${f.int}` : null), p: (r) => (r.att ? `${Math.round(r.pass_td)}–${Math.round(r.int)}` : null) },
+        { h: 'Car', a: (f) => f.car || null, p: (r) => n(r.car) },
+        { h: 'Rush', a: (f) => (f.car ? f.rush_yds : null), p: (r) => (r.car ? Math.round(r.rush_yds) : null) },
+        { h: 'Rec–Tgt', a: (f) => (f.tgt || f.rec ? `${f.rec || 0}–${f.tgt || 0}` : null), p: (r) => (r.tgt ? `${Math.round(r.rec)}–${Math.round(r.tgt)}` : null) },
+        { h: 'Rec yds', a: (f) => (f.tgt || f.rec ? f.rec_yds : null), p: (r) => (r.tgt ? Math.round(r.rec_yds) : null) },
+      ];
+    })(),
   };
   function box(g) {
     if (!g.box) return '';

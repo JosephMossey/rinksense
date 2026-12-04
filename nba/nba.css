@@ -118,3 +118,11 @@
 .lrow > :last-child { justify-self: end; }
 @media (max-width: 520px) { .lrow { grid-template-columns: 46px minmax(0, 1fr) 38px 50px; } }
 .hpre small { display: block; font-size: 11px; color: var(--dim); margin-top: 3px; }
+.hcmp td b { font-weight: 500; color: var(--text); }
+.hcmp td .hm { color: var(--dim); font-size: 11.5px; }
+.hcmp td { white-space: nowrap; }
+.hpts { font-size: 13px; color: var(--soft); margin: 6px 0 8px; }
+.hpts b { font-weight: 500; color: var(--text); font-size: 15px; }
+.hpts small { margin-left: 10px; font-size: 11px; color: var(--dim); }
+.nfbx .bxt.hcmp { min-width: 0; }
+@media (max-width: 520px) { .hcmp th, .hcmp td { padding-left: 6px; padding-right: 6px; } .hcmp td b { font-size: 12px; } .hcmp td .hm { font-size: 10.5px; } }
