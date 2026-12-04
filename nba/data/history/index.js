@@ -1,0 +1,1 @@
+window.RS_HIST_INDEX={"2026-12-03":{"key":"2026-12-03","label":"Dec 3","n":3,"right":2,"wrong":0,"pending":1,"first":"2026-12-04T00:30Z"},"2026-12-04":{"key":"2026-12-04","label":"Dec 4","n":2,"right":0,"wrong":0,"pending":2,"first":"2026-12-05T00:00Z"}};

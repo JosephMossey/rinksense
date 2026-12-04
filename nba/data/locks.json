@@ -233,5 +233,85 @@
    "time": "2026-12-04T03:00Z",
    "made": "2026-12-04T00:29Z"
   }
+ },
+ "2026-12-04": {
+  "game": {
+   "gid": "401909450",
+   "type": "spread",
+   "pick": "ATL +1.5",
+   "team": "ATL",
+   "line": 1.5,
+   "price": -106.0,
+   "ours": 0.6159,
+   "book": 0.4913,
+   "edge": 0.1246,
+   "ev": 0.1969,
+   "away": "PHI",
+   "home": "ATL",
+   "time": "2026-12-05T00:00Z",
+   "made": "2026-12-04T05:01Z"
+  },
+  "game_runners": [
+   {
+    "gid": "401909450",
+    "type": "moneyline",
+    "pick": "ATL to win",
+    "team": "ATL",
+    "price": -101.0,
+    "ours": 0.4964,
+    "book": 0.4824,
+    "edge": 0.014,
+    "ev": -0.0121,
+    "away": "PHI",
+    "home": "ATL",
+    "time": "2026-12-05T00:00Z"
+   },
+   {
+    "gid": "401909450",
+    "type": "total",
+    "pick": "Under 227.5",
+    "line": 227.5,
+    "side": "under",
+    "price": -110.0,
+    "ours": 0.5138,
+    "book": 0.5,
+    "edge": 0.0138,
+    "ev": -0.0191,
+    "away": "PHI",
+    "home": "ATL",
+    "time": "2026-12-05T00:00Z"
+   },
+   {
+    "gid": "401909451",
+    "type": "total",
+    "pick": "Over 222.5",
+    "line": 222.5,
+    "side": "over",
+    "price": -112.0,
+    "ours": 0.5136,
+    "book": 0.5043,
+    "edge": 0.0093,
+    "ev": -0.0278,
+    "away": "SAS",
+    "home": "DAL",
+    "time": "2026-12-05T02:30Z"
+   },
+   {
+    "gid": "401909451",
+    "type": "spread",
+    "pick": "DAL +8.5",
+    "team": "DAL",
+    "line": 8.5,
+    "price": -110.0,
+    "ours": 0.5023,
+    "book": 0.5,
+    "edge": 0.0023,
+    "ev": -0.0411,
+    "away": "SAS",
+    "home": "DAL",
+    "time": "2026-12-05T02:30Z"
+   }
+  ],
+  "player_runners": []
  }
 }

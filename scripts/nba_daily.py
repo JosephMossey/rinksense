@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 import requests
 
+import history as HI
 import nba_espn as E
 import nba_locks as L_
 import nba_model as nm
@@ -331,6 +332,8 @@ def main():
     props = L_.fetch_props(today, lock_log)
     game_c, prop_c, pending_props = [], [], []
     games = []
+    HS = HI.History("nba", OUT, CODE)
+    hkey, hlabel = str(today), f"{today:%b} {today.day}"
     for e in slate:
         c = {x["homeAway"]: x for x in e["competitions"][0]["competitors"]}
         a, hm = (CODE.get(c[s]["team"]["abbreviation"], c[s]["team"]["abbreviation"]) for s in ("away", "home"))
@@ -359,9 +362,23 @@ def main():
             else:
                 g["nopick"] = True
         else:
-            g["locked"] = picks[e["id"]]
-            g["p"] = picks[e["id"]]["p"]
+            saved = HS.get(hkey, e["id"])
+            if saved and saved.get("p") is not None:          # the pregame prediction, frozen at tip-off
+                g = {**saved, **{k: g[k] for k in ("state", "status")}, "locked": picks[e["id"]]}
+            else:
+                g["locked"] = picks[e["id"]]
+                g["p"] = picks[e["id"]]["p"]
+        g["score"] = [c["away"].get("score"), c["home"].get("score")]
+        HS.record(hkey, hlabel, g)
         games.append(g)
+    HS.finalize(datetime.now(timezone.utc))
+    for g in games:
+        fin = (HS.get(hkey, g["id"]) or {}).get("fin")
+        if fin:
+            g["fin"] = fin
+            if g.get("p") is not None:
+                g["right"] = int((g["p"] > 0.5) == (fin["score"][1] > fin["score"][0]))
+    HS.save()
     # price props once every game is simulated, so the slate-wide level can be matched to the book first
     allp = {k: v for (_, _, _, _, pl, _) in pending_props for k, v in pl.items()}
     offs = L_.slate_offsets(allp, props)

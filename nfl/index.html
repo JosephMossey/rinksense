@@ -25,7 +25,7 @@
       <a class="sport on" href="index.html" aria-current="page">NFL</a>
     </div>
   </div>
-  <div class="subnav" aria-label="NFL sections"><div class="subin"><a class="subtab on" href="index.html" aria-current="page">This week</a><a class="subtab" href="index.html#record">Track record</a><a class="subtab" href="methods.html">How it works</a></div></div>
+  <div class="subnav" aria-label="NFL sections"><div class="subin"><a class="subtab on" href="index.html" aria-current="page">This week</a><a class="subtab" href="#record">Track record</a><a class="subtab" href="methods.html">How it works</a></div></div>
 </nav>
 
 <main class="wrap plist">
@@ -35,8 +35,14 @@
     <p class="lede" id="nfLede"></p>
   </header>
   <section class="card lockbox" id="lock"></section>
+  <nav class="hstrip" id="nfStrip" aria-label="Weeks"></nav>
   <div class="nbgrid" id="nfGames"></div>
   <section class="card rsec" id="record">
+    <div class="chead"><span class="ctitle">Track record</span><span class="csub" id="recSub"></span></div>
+    <div class="mstats prstats" id="recStats"></div>
+    <div id="lockRec"></div>
+  </section>
+  <section class="card rsec" id="backtest">
     <div class="chead"><span class="ctitle">Backtest: 2024 and 2025, games it never saw</span><span class="csub"><a href="methods.html" style="color:var(--dim)">How it was tested</a></span></div>
     <div class="mstats prstats" id="btStats"></div>
     <p class="foot" id="btFoot"></p>
@@ -49,6 +55,8 @@
 
 <script src="data/model.js"></script>
 <script src="data/week.js"></script>
+<script src="data/history/index.js"></script>
+<script src="../nba/history.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

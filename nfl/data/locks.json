@@ -15,7 +15,7 @@
    "away": "MIA",
    "home": "DEN",
    "time": "2026-12-06T21:05Z",
-   "made": "2026-12-04T04:47Z"
+   "made": "2026-12-04T05:05Z"
   },
   "game_runners": [
    {
@@ -119,8 +119,9 @@
    "home": "LA",
    "time": "2026-12-04T01:15Z",
    "made": "2026-12-04T00:47Z",
-   "result": "void",
-   "units": 0.0
+   "result": "win",
+   "actual": 32.0,
+   "units": 0.901
   },
   "player_runners": [
    {

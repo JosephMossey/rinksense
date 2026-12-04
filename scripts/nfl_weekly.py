@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 import requests
 
+import history as HI
 import nba_locks as LK
 import nfl_data as ND
 import nfl_model as NM
@@ -68,7 +69,9 @@ def team_rows():
 
 def week_events():
     sb = S.get(f"{ESPN}/scoreboard", timeout=30).json()
-    return sb["events"], sb.get("week", {}).get("number")
+    wk, typ = sb.get("week", {}).get("number"), sb.get("season", {}).get("type", 2)
+    key = f"{SEASON}-{wk:02d}" if typ == 2 else f"{SEASON}-p{wk}"
+    return sb["events"], wk, key, (f"Wk {wk}" if typ == 2 else f"Playoffs {wk}")
 
 
 def summary(eid):
@@ -143,7 +146,8 @@ def main():
     for _, r in T[T.season == SEASON].iterrows():
         R.add(r)
     lg = R.norm(sum(v for v in R.co.values()) + R.lg0 * 200)
-    events, week = week_events()
+    events, week, hkey, hlabel = week_events()
+    HS = HI.History("nfl", OUT, CODE)
     now = datetime.now(timezone.utc)
     picks_path, locks_path = OUT / "picks.json", OUT / "locks.json"
     picks = json.loads(picks_path.read_text()) if picks_path.exists() else {}
@@ -248,9 +252,22 @@ def main():
                         prop_c.append({"gid": e["id"], "type": "prop", "stat": PROP_STAT[mk][1], "player": player, "pid": player, "team": tm,
                                        "pick": f"{player} {side} {line:g} {PROP_STAT[mk][1]}", "side": side, "line": line, "price": sides[side]["price"],
                                        "ours": ours, "raw": rr, "book": book, "edge": ours - book, "proj": int(np.median(xs)), "away": a_, "home": h_, "time": e["date"]})
-        elif g["id"] in picks:
-            g["p"] = picks[g["id"]]["p"]; g["locked"] = True
+        else:
+            saved = HS.get(hkey, g["id"])
+            if saved and saved.get("p") is not None:          # the pregame prediction, frozen at kickoff
+                g = {**saved, **{k: g[k] for k in ("state", "status", "score", "rec")}, "locked": True}
+            elif g["id"] in picks:
+                g["p"] = picks[g["id"]]["p"]; g["locked"] = True
+        HS.record(hkey, hlabel, g)
         games.append(g)
+    HS.finalize(now)
+    for g in games:
+        fin = (HS.get(hkey, g["id"]) or {}).get("fin")
+        if fin:
+            g["fin"] = fin
+            if g.get("p") is not None and fin["score"][0] != fin["score"][1]:
+                g["right"] = int((g["p"] > 0.5) == (fin["score"][1] > fin["score"][0]))
+    HS.save()
     # grade finished picks from nflverse results
     res = G.set_index("espn")
     for gid, pk in picks.items():
@@ -281,6 +298,16 @@ def main():
                 lk["result"] = LK.grade_game(lk, fin, lk["home"], lk["away"]); lk["units"] = round(LK.units(lk["result"], lk["price"]), 3)
         lk = v.get("player")
         if lk and "result" not in lk:
+            # ESPN's final box score first (ready right after the game); nflverse as a fallback
+            fin = next((f["games"][lk["gid"]].get("fin") for f in [HS.file(k) for k in HS.index] if lk["gid"] in f["games"]), None)
+            if fin:
+                col = {"passing yards": "pass_yds", "receiving yards": "rec_yds", "rushing yards": "rush_yds"}[lk["stat"]]
+                row = [r for r in fin["box"].get(lk["team"], []) if LK.name_key(r["name"]) == LK.name_key(lk["player"])]
+                lk["result"] = "void" if not row else LK.grade_prop(lk, float(row[0].get(col, 0)))
+                if row:
+                    lk["actual"] = float(row[0].get(col, 0))
+                lk["units"] = round(LK.units(lk["result"], lk["price"]), 3)
+                continue
             gm = G[G.espn == int(lk["gid"])] if "espn" in G else pd.DataFrame()
             if len(gm) and pd.notna(gm.home_score.iloc[0]):
                 pg = P26[(P26.game_id == gm.game_id.iloc[0]) & (P26.role == {"passing yards": "pass", "receiving yards": "rec", "rushing yards": "rush"}[lk["stat"]])]
@@ -298,7 +325,8 @@ def main():
             if lk and lk.get("result") in ("win", "loss", "push"):
                 rec[k][{"win": "w", "loss": "l", "push": "p"}[lk["result"]]] += 1; rec[k]["units"] = round(rec[k]["units"] + lk["units"], 2)
     graded = [p_ for p_ in picks.values() if p_.get("right") is not None]
-    out = {"week": week, "made": now.strftime("%Y-%m-%dT%H:%MZ"), "games": games, "locks": {"week": wk, "record": rec, "log": log},
+    hist = [{"week": w, **{k: v.get(k) for k in ("game", "player")}} for w, v in sorted(locks.items(), key=lambda kv: -int(kv[0])) if w != str(week)][:30]
+    out = {"week": week, "hkey": hkey, "hlabel": hlabel, "made": now.strftime("%Y-%m-%dT%H:%MZ"), "games": games, "locks": {"week": wk, "record": rec, "log": log, "history": hist},
            "summary": {"n": len(graded), "right": int(sum(p_["right"] for p_ in graded))}, "season_games": int(T[T.season == SEASON].game_id.nunique())}
     (OUT / "week.js").write_text("window.RS_NFL_WEEK=" + json.dumps(out, separators=(",", ":"), default=float) + ";\n", encoding="utf-8")
     print("week", week, len(games), "games |", out["season_games"], "played this season |", log)

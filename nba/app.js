@@ -67,17 +67,35 @@
   // ---------- projected box score ----------
   const STYLE = { creator: 'Scoring creator', bigcreator: 'Big creator', shooter: 'Spot-up shooter', rimbig: 'Rim-running big', forward: 'Versatile forward', passer: 'Pass-first guard' };
   const ARROW = (k) => `<span class="farrow f${k > 0 ? 'u' : k < 0 ? 'd' : 'n'}" style="transform:rotate(${-k * 22.5}deg)" title="Form ${k > 0 ? '+' : ''}${k} of 4">→</span>`;
+  function projTable(g, t, hide) {
+    const rows = g.box[t].map((r) => {
+      const tag = r.status ? `<small class="inj">${esc(r.status)}${r.detail ? ` · ${esc(r.detail)}` : ''}</small>` : '';
+      if (!r.plays) return `<tr class="out"><td>${esc(r.name)}${tag}</td><td colspan="6">Out</td></tr>`;
+      return `<tr><td>${esc(r.name)} <span class="pos">${esc(r.pos)}${r.style ? ` · ${esc(STYLE[r.style] || r.style)}` : ''}</span>${r.plays < 1 ? `<small class="inj">${esc(r.status)}: plays in ${Math.round(r.plays * 100)}% of sims</small>` : tag}</td><td>${r.min}</td><td>${r.pts.toFixed(0)}</td><td>${r.reb.toFixed(0)}</td><td>${r.ast.toFixed(0)}</td><td>${r.tpm.toFixed(0)}</td><td>${ARROW(r.form)}</td></tr>`;
+    }).join('');
+    return `<table class="bxt" data-t="${esc(t)}"${hide ? ' hidden' : ''}><thead><tr><th>Player</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th><th>Form</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  // finished games: ESPN's real box score, our saved projection, and the two side by side
+  const HCFG = {
+    when: (iso) => `${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' })} · ${tm(iso)}`,
+    proj: (g) => (g.player && g.player.pts) || g.pts || null,
+    projTable: (g, t) => `<div class="tablebox nfbx">${projTable(g, t, false)}</div>`,
+    finalTable: (rows) => `<div class="tablebox nfbx"><table class="bxt"><thead><tr><th>Player</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th><th>FG</th><th>Stl</th><th>Blk</th></tr></thead><tbody>${rows.map((r) => (r.dnp
+      ? `<tr class="out"><td>${esc(r.name)}</td><td colspan="8">${esc(r.dnp)}</td></tr>`
+      : `<tr><td>${esc(r.name)} <span class="pos">${esc(r.pos)}</span></td><td>${r.min}</td><td>${r.pts}</td><td>${r.reb}</td><td>${r.ast}</td><td>${r.tpm}</td><td>${r.fgm}/${r.fga}</td><td>${r.stl}</td><td>${r.blk}</td></tr>`)).join('')}</tbody></table></div>`,
+    compare: (proj, fin) => {
+      const m = window.RSHist.match(fin), out = [];
+      proj.filter((r) => r.plays && r.min >= 15).forEach((r) => {
+        const f = m(r.name), nm = esc(r.name.replace(/^(\S)\S*\s+/, '$1. ')), v = (k) => (f && !f.dnp ? f[k] : null);
+        out.push([`${nm} pts`, Math.round(r.pts), v('pts')], [`${nm} reb`, Math.round(r.reb), v('reb')], [`${nm} ast`, Math.round(r.ast), v('ast')]);
+      });
+      return out;
+    },
+  };
   function boxHTML(g) {
     if (!g.box) return '';
     const tab = (t, on) => `<button class="bxtab${on ? ' on' : ''}" data-t="${esc(t)}">${esc(g.names[t])}</button>`;
-    const table = (t) => {
-      const rows = g.box[t].map((r) => {
-        const tag = r.status ? `<small class="inj">${esc(r.status)}${r.detail ? ` · ${esc(r.detail)}` : ''}</small>` : '';
-        if (!r.plays) return `<tr class="out"><td>${esc(r.name)}${tag}</td><td colspan="6">Out</td></tr>`;
-        return `<tr><td>${esc(r.name)} <span class="pos">${esc(r.pos)}${r.style ? ` · ${esc(STYLE[r.style] || r.style)}` : ''}</span>${r.plays < 1 ? `<small class="inj">${esc(r.status)}: plays in ${Math.round(r.plays * 100)}% of sims</small>` : tag}</td><td>${r.min}</td><td>${r.pts.toFixed(0)}</td><td>${r.reb.toFixed(0)}</td><td>${r.ast.toFixed(0)}</td><td>${r.tpm.toFixed(0)}</td><td>${ARROW(r.form)}</td></tr>`;
-      }).join('');
-      return `<table class="bxt" data-t="${esc(t)}"${t === g.home ? '' : ' hidden'}><thead><tr><th>Player</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th><th>Form</th></tr></thead><tbody>${rows}</tbody></table>`;
-    };
+    const table = (t) => projTable(g, t, t !== g.home);
     return `<div class="bx"><div class="gl bxh">Projected box score · middle result of 10,000 games</div><div class="bxtabs">${tab(g.home, true)}${tab(g.away, false)}</div>
       ${table(g.home)}${table(g.away)}
       <p class="foot nbfoot">Minutes come from each player's last five games, with injured players' minutes shared out to teammates. Injuries are from ESPN's list this morning. Form: last 10 games against his season, on points + rebounds + assists per 36 minutes (${ARROW(-4)} well below · ${ARROW(0)} normal · ${ARROW(4)} well above). Playstyle groups come from how each player shoots, passes and rebounds (2023-25 data). Typical miss on a player's points in testing: ${PM ? PM.player_pts.mae_sim.toFixed(1) : '–'} points.</p></div>`;
@@ -91,6 +109,7 @@
   }
 
   function card(g) {
+    if (g.fin) return window.RSHist.card(g, HCFG);
     const a = g.away, h = g.home;
     const head = `<div class="nbtop"><span class="gl">${tm(g.time)}</span><span class="tag ${g.state === 'pre' ? '' : 'lock'}">${g.state === 'pre' ? 'Open until tip-off' : g.nopick ? 'No pick: started before the run' : `Locked · ${esc(g.status)}`}</span></div>`;
     if (g.nopick) return `<article class="card nbcard">${head}<div class="nbteam"><span>${esc(g.names[a])}</span></div><div class="nbteam"><span>${esc(g.names[h])}</span></div></article>`;
@@ -103,16 +122,37 @@
       ${full ? `<div class="nbline"><span>Expected: ${esc(exp_ >= 0 ? h : a)} by ${Math.abs(exp_).toFixed(1)}</span><button class="whybtn" aria-expanded="false">Why ${pct(Math.max(g.p, 1 - g.p))}?</button></div>
       <div class="whywrap" hidden>${why(g)}</div>${margin(g)}${boxHTML(g)}${sampleHTML(g)}` : `<p class="foot nbfoot">Locked earlier at ${esc(h)} ${pct(g.p)}.</p>`}</article>`;
   }
-  $('nbGames').innerHTML = D.games.map(card).join('') || '<p class="empty">No NBA games today.</p>';
+  const H = window.RSHist;
+  const render = (games, empty) => {
+    $('nbGames').innerHTML = games.map(card).join('') || `<p class="empty">${empty}</p>`;
+    document.querySelectorAll('#nbGames .whybtn:not(.hbtn)').forEach((b) => { b.dataset.orig = b.textContent; });
+  };
+  const head0 = [$('nbTitle').textContent, $('nbLede').textContent];
+  render(D.games, 'No NBA games today.');
+  H.bind($('nbGames'));
+  // the day scroller: earlier days load from data/history, today is this file
+  H.strip($('nbStrip'), {
+    index: window.RS_HIST_INDEX, current: D.date, currentLabel: 'Today',
+    onPick: (key, isNow) => {
+      if (isNow) { [$('nbTitle').textContent, $('nbLede').textContent] = head0; render(D.games, 'No NBA games today.'); return; }
+      $('nbGames').innerHTML = '<p class="empty">Loading…</p>';
+      H.load(key, (W) => {
+        const gs = W ? Object.values(W.games).sort((x, y) => x.time.localeCompare(y.time)).map((g) => (g.fin || g.state !== 'pre' ? g : { ...g, state: 'post', status: 'result after the next update' })) : [];
+        const meta = (window.RS_HIST_INDEX || {})[key] || {};
+        $('nbTitle').textContent = `${dd(key)}: results`;
+        $('nbLede').textContent = `Final scores and box scores next to the predictions we saved before each tip-off. Picks right: ${meta.right || 0} of ${(meta.right || 0) + (meta.wrong || 0)}${meta.pending ? `, ${meta.pending} still to be graded` : ''}.`;
+        render(gs, 'No games saved for this day.');
+      });
+    },
+  });
   $('nbGames').addEventListener('click', (e) => {
-    const b = e.target.closest('.whybtn');
+    const b = e.target.closest('.whybtn:not(.hbtn)');
     if (!b) return;
     const w = b.closest('.nbcard').querySelector('.whywrap'), open = w.hidden;
     w.hidden = !open;
     b.setAttribute('aria-expanded', String(open));
     b.textContent = open ? 'Hide why' : b.dataset.orig;
   });
-  document.querySelectorAll('.whybtn').forEach((b) => { b.dataset.orig = b.textContent; });
   $('nbGames').addEventListener('click', (e) => {
     const b = e.target.closest('.bxtab');
     if (!b) return;
@@ -189,6 +229,8 @@
     const home = p.p >= 0.5, pick = home ? p.home : p.away, w = p.final[1] > p.final[0] ? p.home : p.away;
     return `<div class="recrow"><span>${esc(p.away)} @ ${esc(p.home)}<small>${dd(p.date)}</small></span><span>${esc(pick)} ${pct(Math.max(p.p, 1 - p.p))}</span><span class="prr ${p.right ? 'good' : 'bad'}">${p.right ? 'Right' : 'Wrong'}<small>${esc(w)} ${Math.max(...p.final)}–${Math.min(...p.final)}</small></span></div>`;
   }).join('') : '<p class="pnote" style="padding:0 0 10px">No finished picks yet. Each pick is saved before tip-off and graded the next morning, misses included.</p>';
+  if (D.locks) H.locks($('lockRec'), D.locks.record, [{ date: D.date, ...D.locks.today }, ...(D.locks.history || [])].filter((d) => d.game || d.player),
+    (d) => new Date(d.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
 
   // ---------- backtest ----------
   if (PM && PM.test) {
