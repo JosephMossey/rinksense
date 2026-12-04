@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFL Methods · RINKSENSE</title>
+<meta name="description" content="How the RINKSENSE NFL predictor simulates games, how it was tested against the betting market, and what it can't see.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../report.css">
+<link rel="stylesheet" href="../mlb/mlb.css">
+<link rel="stylesheet" href="../nba/nba.css">
+</head>
+<body>
+<nav class="sitenav">
+  <div class="navin">
+    <a class="brand" href="../index.html">RINKSENSE</a>
+    <div class="sports">
+      <a class="sport" href="../index.html">NHL</a>
+      <a class="sport" href="../mlb/index.html">MLB</a>
+      <a class="sport" href="../nba/index.html">NBA</a>
+      <a class="sport on" href="index.html">NFL</a>
+    </div>
+  </div>
+  <div class="subnav" aria-label="NFL sections"><div class="subin"><a class="subtab" href="index.html">This week</a><a class="subtab" href="index.html#record">Track record</a><a class="subtab on" href="methods.html" aria-current="page">How it works</a></div></div>
+</nav>
+
+<main class="wrap methods">
+  <a class="back" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>This week's games</a>
+  <h1>How it works</h1>
+  <p class="lede">A drive-by-drive simulator, each game played 10,000 times, tested on two seasons it never saw and checked against the closing betting lines.</p>
+
+  <section class="card msec"><span class="tag">Source</span><h2>The data</h2>
+    <p>Every play since 2020 from nflverse (CC-BY-4.0), including this season, updated nightly. The schedule file adds each game's closing betting lines, starting quarterbacks, rest days and weather. This week's lines, injuries and forecast come from ESPN's public feed, and player props from The Odds API (DraftKings).</p></section>
+
+  <section class="card msec"><span class="tag">Model</span><h2>The simulator</h2>
+    <p>Every drive ends one of six ways: touchdown, field goal, nothing (punt, downs, missed kick, end of half), turnover, a defensive touchdown, or a safety. A team's chance of each comes from its offense against the other team's defense, relative to league average. Both teams get about the same number of drives, set by their usual pace. Touchdowns add an extra point 94% of the time, and ties get a short overtime.</p>
+    <ul>
+      <li><b>Team rates</b> are last season's, pulled halfway toward league average, mixed with this season's earlier games. Last season counts as about 80 drives' worth.</li>
+      <li><b>Home field</b> is worth about <span id="hf">2</span> points (2021-23).</li>
+      <li><b>Starting quarterback:</b> each QB's passing value (EPA per dropback, pulled toward average until he has about 150 dropbacks) is compared with his team's passing so far. The win chance uses it, and so does the margin, at about 14 points per unit of EPA per dropback, measured on 2021-23. It made totals worse on 2024-25, so totals don't use it.</li>
+      <li><b>Kept or dropped</b> by a walk-forward check inside 2021-23: <span id="abl"></span>.</li>
+    </ul></section>
+
+  <section class="card msec" id="test"><span class="tag">Honesty</span><h2>How it did</h2>
+    <div class="mstats" id="t2"></div>
+    <p>Against the closing betting lines it loses. The market is more accurate, and betting the model's side against the spread was about a coin flip. That's typical: closing NFL lines are among the sharpest numbers in sports. The page shows the model's view and the Lock of the week for fun, with this record right next to them.</p></section>
+
+  <section class="card msec"><span class="tag">For fun</span><h2>Lock of the week</h2>
+    <p>Every DraftKings spread, total and moneyline this week is priced from our 10,000 simulations, plus passing and receiving yards props for games within a day and a half. "We say" is halfway between our chance and the book's, because the book was sharper in testing. The lock is the biggest remaining gap. Edges over 25% and prices longer than ±250 are skipped as likely data problems.</p>
+    <p class="limit">The player yards behind the Player lock are experimental. Team yards rise and fall with the simulated score, and are split by each player's recent share. That part isn't tested.</p></section>
+
+  <section class="card msec"><span class="tag">Honesty</span><h2>What it can't see</h2>
+    <ul class="limit">
+      <li>Weather (shown, not used), play-calling, coaching changes, and most injuries other than quarterbacks.</li>
+      <li>Late news after the morning run.</li>
+      <li>Only about 270 games a season, so every number here is noisier than in the NBA.</li>
+    </ul></section>
+
+  <footer class="sitefoot"><span>Not betting advice.</span><span>Built by Joseph Mossey</span></footer>
+</main>
+<script src="data/model.js"></script>
+<script>
+(() => {
+  const V = window.RS_NFL_MODEL; if (!V) return;
+  const st = (v, l, s) => `<div class="mstat"><div class="gl">${l}</div><div class="kv">${v}</div><small>${s}</small></div>`;
+  document.getElementById('hf').textContent = V.chosen.home_pts.toFixed(1);
+  document.getElementById('abl').textContent = Object.entries(V.ablation).map(([k, v]) => `${{ qb: 'starting QB', rest: 'rest days', div: 'division game' }[k]} ${v.kept ? 'kept' : 'dropped'}`).join(', ');
+  document.getElementById('t2').innerHTML = st(V.test.brier.toFixed(3), 'Our Brier, 2024-25', `${(V.test.acc * 100).toFixed(1)}% right, ${V.test.n} games`) +
+    st(V.market.brier.toFixed(3), 'Closing lines', `${(V.market.acc * 100).toFixed(1)}% right`) + st(V.home_only.brier.toFixed(3), 'Always home', '') +
+    st(`${(V.ats.win * 100).toFixed(1)}%`, 'Against the spread', '52.4% breaks even') +
+    st(`${V.totals.sim_minus_real >= 0 ? '+' : ''}${V.totals.sim_minus_real}`, 'Total points bias', 'simulated minus real, per game');
+})();
+</script>
+</body>
+</html>

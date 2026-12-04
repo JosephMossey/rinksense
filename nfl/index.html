@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFL Predictor · RINKSENSE</title>
+<meta name="description" content="This week's NFL games, each simulated 10,000 times drive by drive, with a Lock of the week and an honest test against the betting market.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../report.css">
+<link rel="stylesheet" href="../players.css">
+<link rel="stylesheet" href="../mlb/mlb.css">
+<link rel="stylesheet" href="../nba/nba.css">
+</head>
+<body>
+<nav class="sitenav">
+  <div class="navin">
+    <a class="brand" href="../index.html">RINKSENSE</a>
+    <div class="sports">
+      <a class="sport" href="../index.html">NHL</a>
+      <a class="sport" href="../mlb/index.html">MLB</a>
+      <a class="sport" href="../nba/index.html">NBA</a>
+      <a class="sport on" href="index.html" aria-current="page">NFL</a>
+    </div>
+  </div>
+  <div class="subnav" aria-label="NFL sections"><div class="subin"><a class="subtab on" href="index.html" aria-current="page">This week</a><a class="subtab" href="index.html#record">Track record</a><a class="subtab" href="methods.html">How it works</a></div></div>
+</nav>
+
+<main class="wrap plist">
+  <header class="phero">
+    <div class="eyebrow" id="nfEye">NFL · Game predictor</div>
+    <h1 class="ptitle1" id="nfTitle">This week's games</h1>
+    <p class="lede" id="nfLede"></p>
+  </header>
+  <section class="card lockbox" id="lock"></section>
+  <div class="nbgrid" id="nfGames"></div>
+  <section class="card rsec" id="record">
+    <div class="chead"><span class="ctitle">Backtest: 2024 and 2025, games it never saw</span><span class="csub"><a href="methods.html" style="color:var(--dim)">How it was tested</a></span></div>
+    <div class="mstats prstats" id="btStats"></div>
+    <p class="foot" id="btFoot"></p>
+  </section>
+  <footer class="sitefoot">
+    <span>Play-by-play: nflverse (CC-BY-4.0). This week: ESPN lines, injuries and weather; player props from The Odds API. Not betting advice. <a href="methods.html">How it works</a></span>
+    <span>Built by Joseph Mossey</span>
+  </footer>
+</main>
+
+<script src="data/model.js"></script>
+<script src="data/week.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

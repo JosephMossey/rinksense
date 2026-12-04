@@ -1,8 +1,8 @@
 """Lock of the day: the game line and the player prop where our simulations disagree most with DraftKings.
 
 Game lines (spread, total, moneyline) come from ESPN's free feed. Player props come from The Odds API
-(key in the ODDS_API_KEY environment variable; on the free plan only points and rebounds are pulled,
-about 2 credits per game per day). Our chance for each bet = share of the 10,000 simulations where it
+(key in the ODDS_API_KEY environment variable; on the free plan only points are pulled,
+about 1 credit per game per day, so NBA and NFL together fit in 500 credits a month). Our chance for each bet = share of the 10,000 simulations where it
 wins (pushes left out). The book's chance = its two prices with the margin removed. Edge = ours minus
 the book's. Picks lock when their game starts and are graded from the final box score.
 """
@@ -14,7 +14,7 @@ import numpy as np
 import requests
 
 ODDS = "https://api.the-odds-api.com/v4/sports/basketball_nba"
-MARKETS = os.environ.get("ODDS_MARKETS", "player_points,player_rebounds")
+MARKETS = os.environ.get("ODDS_MARKETS", "player_points")   # points only: keeps NBA + NFL inside the free 500 credits/month
 STAT = {"player_points": ("pts", "points"), "player_rebounds": ("reb", "rebounds"), "player_assists": ("ast", "assists"),
         "player_threes": ("tpm", "threes"), "player_points_rebounds_assists": ("pra", "points + rebounds + assists")}
 MAX_EDGE = 0.25             # bigger "edges" are almost always a stale line or a name mix-up, so they are skipped
