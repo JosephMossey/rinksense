@@ -28,9 +28,11 @@ jobs:
           key: espn-${{ github.run_id }}
           restore-keys: espn-
       - run: python scripts/nba_daily.py
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}     # player props; without it only game lines are used
       - name: Commit today's picks
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add nba/data/today.js nba/data/record.js nba/data/picks.json
+          git add nba/data/today.js nba/data/record.js nba/data/picks.json nba/data/locks.json
           git diff --cached --quiet || (git commit -m "NBA picks $(date -u +%F)" && git push)

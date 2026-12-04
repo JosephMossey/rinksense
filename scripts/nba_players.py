@@ -225,7 +225,7 @@ def sim_side(R, mins, dfn, lg, orb_team, ast_share, shift, n_poss, rng, avail, o
     x[:, 5] = nm.lg_(np.clip(rate[:, 5], 1e-3, 1 - 1e-3))
     x[:, 3] += shift; x[:, 4] += shift
     Q = nm.ex_(x)
-    pick = lambda Wc, u: np.minimum((u[:, None] * Wc[:, -1:] > Wc).sum(1), k - 1)
+    pick = lambda Wc, u: np.minimum((u[:, None] * Wc[:, -1:] > Wc).sum(1), Wc.shape[1] - 1)   # cap by THIS roster's size
     box = np.zeros((n, k, 9), np.int32)        # fga2 fgm2 fga3 fgm3 fta ftm tov oreb ast
     dreb = np.zeros((n, len(opp_R)), np.int32)
     idx = np.arange(n)
@@ -342,14 +342,16 @@ def walk(T, PG, s, M, c=1.0, n=2000, seed=0, ST=None):
                     feats.update({pre + k: v for k, v in f.items()})
             pace = R.team_pace(a) * R.team_pace(hm) / R.pace0
             sh, sa = M["h"] - M["rest"] * g.b2b, -M["h"] - M["rest"] * ga.b2b
-            A, H, ot, ba, bh, _, _ = sim_game(sides[hm], sides[a], np.random.default_rng(seed + int(g.gid) % 100000), sh, sa, pace, c, n)
+            A, H, ot, ba, bh, dra, drh = sim_game(sides[hm], sides[a], np.random.default_rng(seed + int(g.gid) % 100000), sh, sa, pace, c, n)
             rows.append({"gid": g.gid, "date": date, "p_sim": float((H > A).mean()), "m_mean": float((H - A).mean()), "m_sd": float((H - A).std()),
                          **feats, "b2b_h": int(g.b2b), "b2b_a": int(ga.b2b),
                          "y": int(g.pts > ga.pts), "margin": g.pts - ga.pts, "ot": float((ot > 0).mean()), "tot": float((A + H).mean()), "tot_real": g.pts + ga.pts})
             for t, box in ((hm, bh), (a, ba)):
                 pts = points(box)
+                dr = drh if t == hm else dra
                 for j, pid in enumerate(sides[t]["ids"]):
-                    prow.append({"gid": g.gid, "pid": pid, "proj": float(np.median(pts[:, j])), "proj_mean": float(pts[:, j].mean())})
+                    prow.append({"gid": g.gid, "pid": pid, "proj": float(np.median(pts[:, j])), "proj_mean": float(pts[:, j].mean()),
+                                 "s_reb": float((box[:, j, 7] + dr[:, j]).mean()), "s_ast": float(box[:, j, 8].mean()), "s_tpm": float(box[:, j, 3].mean())})
         for _, g in day.iterrows():
             opp = day[(day.gid == g.gid) & (day.team != g.team)].iloc[0]
             R.add(g, opp, g.team)
@@ -377,7 +379,8 @@ def main():
     M = json.loads((RAW / "model.json").read_text())
     ST = fit_styles(PG, [2023, 2024])                 # playstyle groups from 2023-24 and 2024-25 only
     print("style groups", json.dumps(ST["centres"]))
-    tune, _ = walk(T, PG, 2024, M, 1.0, n=1000, ST=ST)
+    tune, pp_tune = walk(T, PG, 2024, M, 1.0, n=1000, ST=ST)
+    walk_cache = {"tune": (tune, pp_tune)}
     test, pp = walk(T, PG, 2025, M, 1.0, n=2000, ST=ST)   # 2,000 sims per game for the backtest; live runs use 10,000
 
     def team(s):
@@ -427,6 +430,16 @@ def main():
     mcols = ["m_team", "m_mean"]
     mr = LinearRegression().fit(tune[mcols].values, tune.margin.values)
     mb = mr.predict(test[mcols].values)
+    # per-stat scale: simulated player totals vs real, measured on 2024-25, checked on 2025-26
+    def stat_join(pp_, season):
+        X_ = PG[PG.season == season].assign(reb=lambda d: d.oreb + d.dreb)[["gid", "pid", "pts", "reb", "ast", "fgm3"]]
+        return pp_.merge(X_, on=["gid", "pid"])
+    _, pp_tune = walk_cache["tune"]
+    jt, jx = stat_join(pp_tune, 2024), stat_join(pp, 2025)
+    SC = {"pts": float(jt.pts.sum() / jt.proj_mean.sum()), "reb": float(jt.reb.sum() / jt.s_reb.sum()),
+          "ast": float(jt.ast.sum() / jt.s_ast.sum()), "tpm": float(jt.fgm3.sum() / jt.s_tpm.sum())}
+    chk = {k: {"raw": round(float(jx[a_].sum() / jx[s_].sum()), 3)} for k, a_, s_ in (("pts", "pts", "proj_mean"), ("reb", "reb", "s_reb"), ("ast", "ast", "s_ast"), ("tpm", "fgm3", "s_tpm"))}
+    print("stat scale (2024-25):", {k: round(v, 3) for k, v in SC.items()}, "| real/sim on 2025-26 before scaling:", chk)
     act = PG[PG.season == 2025][["gid", "pid", "pts", "date"]].sort_values("date")
     act["avg_before"] = act.groupby("pid").pts.transform(lambda s: s.shift().expanding().mean())
     J = pp.merge(act, on=["gid", "pid"]); J = J[J.avg_before.notna()]
@@ -439,7 +452,9 @@ def main():
            "ablation": abl, "margin_rmse": {"team": round(float(((test.margin - test.m_team) ** 2).mean() ** .5), 2),
                                             "player": round(float(((test.margin - test.m_mean) ** 2).mean() ** .5), 2),
                                             "final": round(float(((test.margin - mb) ** 2).mean() ** .5), 2)},
-           "player_pts": {"n": int(len(J)), "mae_sim": round(float((J.proj_mean - J.pts).abs().mean()), 2),
+           "scale": {k: round(v, 4) for k, v in SC.items()}, "scale_check": chk,
+           "totals": {"sim_minus_real_2025": round(float((test.tot - test.tot_real).mean()), 2)},
+           "player_pts": {"n": int(len(J)), "mae_sim": round(float((J.proj_mean * SC["pts"] - J.pts).abs().mean()), 2), "mae_sim_raw": round(float((J.proj_mean - J.pts).abs().mean()), 2),
                           "mae_avg": round(float((J.avg_before - J.pts).abs().mean()), 2)},
            "styles": {"names": STYLE_NAMES, "centres": ST["centres"], "mean": ST["scaler"].mean_.round(6).tolist(),
                       "scale": ST["scaler"].scale_.round(6).tolist(), "km": {ST["label"][j]: ST["km"].cluster_centers_[j].round(6).tolist() for j in range(6)}},

@@ -21,6 +21,7 @@ import pandas as pd
 import requests
 
 import nba_espn as E
+import nba_locks as L_
 import nba_model as nm
 import nba_today_players as tp
 
@@ -144,6 +145,7 @@ def predict(R, a, hm, b2b_a, b2b_h, M, seed):
 
     st = lambda p: 1 / (1 + np.exp(-(M["stack"][0] + M["stack"][1] * nm.lg_(np.clip(p, 1e-3, 1 - 1e-3)))))
     A, H, ot = run(1, 1, 1, 1, full=True)
+    team_sims = {"margin": H - A, "total": A + H}
     p_sim = float((H > A).mean())
     p = float(st(p_sim))
     # Shapley split of the gap from 50% over: last season, this season, home court, rest
@@ -170,7 +172,7 @@ def predict(R, a, hm, b2b_a, b2b_h, M, seed):
     M_ = H - A
     q = np.percentile(M_, [10, 25, 50, 75, 90])
     lg_h = M["h"]
-    return {"p": round(p, 4), "p_sim": round(p_sim, 4), "parts": parts, "pace": round(pace, 1),
+    return {"_team_sims": team_sims, "p": round(p, 4), "p_sim": round(p_sim, 4), "parts": parts, "pace": round(pace, 1),
             "margin": {"mean": round(float(M_.mean()), 1), "sd": round(float(M_.std()), 1), "q": [int(x) for x in q]},
             "ot": round(float((ot > 0).mean()), 4), "total": int(np.median(A + H)), "pts": [round(float(A.mean()), 1), round(float(H.mean()), 1)],
             "info": {a: team_info(R, a, lg), hm: team_info(R, hm, lg)},
@@ -180,7 +182,8 @@ def predict(R, a, hm, b2b_a, b2b_h, M, seed):
 def player_part(e, a, hm, g, R, book, L, XP, M, PM, names):
     """10,000 player-by-player simulations: box scores, injuries, form and one sample game."""
     import nba_players as npl
-    inj = E.game(e["id"], final=False)["injuries"]             # fresh: tonight's injury list
+    pre = E.game(e["id"], final=False)                         # fresh: tonight's injury list and DraftKings line
+    inj = pre["injuries"]
     rng = np.random.default_rng(int(e["id"]) % 100000 + 7)
     sh_side, kh = tp.build_side(hm, a, R, book, L, XP, inj, npl.NSIM, rng)
     sa_side, ka = tp.build_side(a, hm, R, book, L, XP, inj, npl.NSIM, rng)
@@ -208,12 +211,73 @@ def player_part(e, a, hm, g, R, book, L, XP, M, PM, names):
         final = float(1 / (1 + np.exp(-z)))
     mb = PM.get("margin_blend")
     m_final = float(mb[0] + mb[1] * g["margin"]["mean"] + mb[2] * float((H - A).mean())) if mb else None
-    return {"final": final, "m_final": m_final, "feat": {hm: {k_: round(v_, 3) for k_, v_ in fh.items() if k_ != "missing_list"}, a: {k_: round(v_, 3) for k_, v_ in fa.items() if k_ != "missing_list"}},
+    # samples kept in memory only (not written out) for pricing tonight's bets
+    shift = int(round((m_final if m_final is not None else float((H - A).mean())) - float((H - A).mean())))
+    SC = PM.get("scale", {})
+    pts_h, pts_a = np.round(npl.points(bh) * SC.get("pts", 1.0)), np.round(npl.points(ba) * SC.get("pts", 1.0))
+    players = {}
+    for keep, box, dreb, side, team, pts in ((kh, bh, drh, sh_side, hm, pts_h), (ka, ba, dra, sa_side, a, pts_a)):
+        mm = side["mins"][None, :] * side["avail"]
+        mm = mm / mm.sum(1, keepdims=True) * 240
+        for j, r in enumerate(keep):
+            on = side["avail"][:, j] > 0
+            if on.mean() < 0.5:
+                continue
+            reb = np.round((box[:, j, 7] + dreb[:, j]) * SC.get("reb", 1.0))
+            players[L_.name_key(r["name"])] = {"name": r["name"], "pid": r["pid"], "team": team, "min": float(np.median(mm[on, j])),
+                                               "samples": {"pts": pts[on, j], "reb": reb[on], "ast": np.round(box[on, j, 8] * SC.get("ast", 1.0)), "tpm": np.round(box[on, j, 3] * SC.get("tpm", 1.0)),
+                                                           "pra": pts[on, j] + reb[on] + box[on, j, 8]}}
+    sims = {"margin": (H - A) + shift, "total": A + H, "players": players, "odds": pre.get("odds")}
+    return {"_sims": sims, "odds": pre.get("odds"), "final": final, "m_final": m_final, "feat": {hm: {k_: round(v_, 3) for k_, v_ in fh.items() if k_ != "missing_list"}, a: {k_: round(v_, 3) for k_, v_ in fa.items() if k_ != "missing_list"}},
             "missing": {hm: fh["missing_list"], a: fa["missing_list"]},
             "player": {"p": round(st(p_raw), 4), "p_raw": round(p_raw, 4), "margin": {"mean": round(float((H - A).mean()), 1), "sd": round(float((H - A).std()), 1), "q": [int(x) for x in q]},
                        "pts": [round(float(A.mean()), 1), round(float(H.mean()), 1)], "ot": round(float((ot > 0).mean()), 4), "total": int(np.median(A + H))},
-            "box": {hm: tp.box_out(kh, bh, drh, sh_side["avail"], sh_side["mins"]), a: tp.box_out(ka, ba, dra, sa_side["avail"], sa_side["mins"])},
+            "box": {hm: tp.box_out(kh, bh, drh, sh_side["avail"], sh_side["mins"], SC), a: tp.box_out(ka, ba, dra, sa_side["avail"], sa_side["mins"], SC)},
             "sample": {"log": log, "final": [score["a"], score["h"]]}}
+
+
+def update_locks(today, now, game_c, prop_c, slate, finals, log):
+    """Pick today's game lock and player lock (changeable until that game starts), grade earlier ones."""
+    path = OUT / "locks.json"
+    locks = json.loads(path.read_text()) if path.exists() else {}
+    state = {e["id"]: e["status"]["type"]["state"] for e in slate}
+    day = locks.setdefault(str(today), {})
+    for kind, cands in (("game", game_c), ("player", prop_c)):
+        cur = day.get(kind)
+        started = cur is not None and state.get(cur["gid"], "post") != "pre"
+        if not started:
+            top = L_.best(cands)
+            if top:
+                day[kind] = {**top[0], "made": now}
+            day[kind + "_runners"] = top[1:]
+    # grade earlier days
+    for d, v in locks.items():
+        for kind in ("game", "player"):
+            lk = v.get(kind)
+            if not lk or "result" in lk or lk["gid"] not in finals:
+                continue
+            if kind == "game":
+                lk["result"] = L_.grade_game(lk, finals[lk["gid"]], lk["home"], lk["away"])
+            else:
+                g = E.game(lk["gid"])
+                row = [r for r in E.player_rows(g, lk["gid"], None) if r["pid"] == lk["pid"]]
+                if not row:
+                    lk["result"] = "void"                           # did not play: sportsbooks void the bet
+                else:
+                    r = row[0]
+                    val = {"points": r["pts"], "rebounds": r["oreb"] + r["dreb"], "assists": r["ast"], "threes": r["fgm3"],
+                           "points + rebounds + assists": r["pts"] + r["oreb"] + r["dreb"] + r["ast"]}[lk["stat"]]
+                    lk["actual"] = val
+                    lk["result"] = L_.grade_prop(lk, val)
+            lk["units"] = round(L_.units(lk["result"], lk["price"]), 3)
+    path.write_text(json.dumps(locks, indent=1))
+    rec = {}
+    for kind in ("game", "player"):
+        done = [v[kind] for v in locks.values() if v.get(kind, {}).get("result") in ("win", "loss", "push")]
+        rec[kind] = {"w": sum(x["result"] == "win" for x in done), "l": sum(x["result"] == "loss" for x in done),
+                     "p": sum(x["result"] == "push" for x in done), "units": round(sum(x["units"] for x in done), 2)}
+    hist = [{"date": d, **{k: v.get(k) for k in ("game", "player")}} for d, v in sorted(locks.items(), reverse=True) if d != str(today)][:30]
+    return {"today": locks.get(str(today), {}), "record": rec, "history": hist, "log": log}
 
 
 def main():
@@ -263,6 +327,9 @@ def main():
     picks_path = OUT / "picks.json"
     picks = json.loads(picks_path.read_text()) if picks_path.exists() else {}
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    lock_log = {}
+    props = L_.fetch_props(today, lock_log)
+    game_c, prop_c, pending_props = [], [], []
     games = []
     for e in slate:
         c = {x["homeAway"]: x for x in e["competitions"][0]["competitors"]}
@@ -282,12 +349,25 @@ def main():
                     g["parts"]["players"] = round(g["p"] - g["team_p"], 4)
                 picks[e["id"]] = {"date": str(today), "time": e["date"], "away": a, "home": hm, "p": g["p"], "made": now,
                                   "margin": g["margin"]["mean"]}
+                S_, TS_ = g.pop("_sims"), g.pop("_team_sims")
+                # game lines use the team simulator (its scoring level was tested), margin moved to the combined model's
+                tm_shift = int(round((g.get("m_final") if g.get("m_final") is not None else float(TS_["margin"].mean())) - float(TS_["margin"].mean())))
+                game_c += [{**c_, "away": a, "home": hm, "time": e["date"]} for c_ in L_.game_candidates(e["id"], a, hm, S_["odds"], TS_["margin"] + tm_shift, TS_["total"], g["p"])]
+                pr_ = props.get(L_.nickname(g["names"][hm]))
+                if pr_:
+                    pending_props.append((e["id"], a, hm, e["date"], S_["players"], pr_["rows"]))
             else:
                 g["nopick"] = True
         else:
             g["locked"] = picks[e["id"]]
             g["p"] = picks[e["id"]]["p"]
         games.append(g)
+    # price props once every game is simulated, so the slate-wide level can be matched to the book first
+    allp = {k: v for (_, _, _, _, pl, _) in pending_props for k, v in pl.items()}
+    offs = L_.slate_offsets(allp, props)
+    lock_log["offsets"] = {k: round(v, 2) for k, v in offs.items()}
+    for gid_, a_, h_, t_, pl, rows_ in pending_props:
+        prop_c += [{**c_, "away": a_, "home": h_, "time": t_} for c_ in L_.prop_candidates(gid_, None, pl, rows_, offs)]
     # grade every pick whose game is now final
     finals = {}
     for d in pd.date_range(min([p["date"] for p in picks.values()] or [str(today)]), today):
@@ -300,11 +380,13 @@ def main():
             p["final"] = finals[gid]
             p["right"] = int((p["p"] > 0.5) == (finals[gid][1] > finals[gid][0]))
     picks_path.write_text(json.dumps(picks, indent=1))
+    locks = update_locks(today, now, game_c, prop_c, slate, finals, lock_log)
+    (RAW / f"props_{today}.json").write_text(json.dumps([{k: (float(v) if isinstance(v, (np.floating, float)) else v) for k, v in c.items()} for c in prop_c]))
     graded = [p for p in picks.values() if "final" in p]
     y = np.array([int(p["final"][1] > p["final"][0]) for p in graded]); pr = np.array([p["p"] for p in graded])
     summary = {"n": len(graded), "right": int(sum(p["right"] for p in graded)),
                "brier": round(float(((pr - y) ** 2).mean()), 4) if len(graded) else None}
-    out = {"date": str(today), "made": now, "games": games, "summary": summary, "season_games": int(X.gid.nunique()) if len(X) else 0}
+    out = {"date": str(today), "made": now, "games": games, "summary": summary, "locks": locks, "season_games": int(X.gid.nunique()) if len(X) else 0}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "today.js").write_text("window.RS_NBA_TODAY=" + json.dumps(out, separators=(",", ":")) + ";\n", encoding="utf-8")
     (OUT / "record.js").write_text("window.RS_NBA_PICKS=" + json.dumps(picks, separators=(",", ":")) + ";\n", encoding="utf-8")

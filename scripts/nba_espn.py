@@ -57,7 +57,21 @@ def trim(full):
     plays = [{"t": p["type"]["text"], "team": p.get("team", {}).get("id"), "who": [x["athlete"]["id"] for x in p.get("participants", [])],
               "per": p["period"]["number"], "clock": p["clock"]["displayValue"], **{k: p.get(k) for k in PLAY_KEYS}}
              for p in full.get("plays", [])]
-    return {"teams": teams, "players": players, "plays": plays, "injuries": injuries(full)}
+    return {"teams": teams, "players": players, "plays": plays, "injuries": injuries(full), "odds": odds(full)}
+
+
+def odds(full):
+    """DraftKings line from ESPN's pickcenter: home spread (e.g. -4.5), total, moneylines and their prices."""
+    pc = [p for p in full.get("pickcenter", []) if "draftkings" in p.get("provider", {}).get("name", "").lower()] or full.get("pickcenter", [])
+    if not pc:
+        return None
+    p = pc[0]
+    h, a = p.get("homeTeamOdds", {}), p.get("awayTeamOdds", {})
+    num = lambda v: float(v) if v not in (None, "", "OFF") else None
+    return {"book": p.get("provider", {}).get("name"), "details": p.get("details"), "spread": num(p.get("spread")),
+            "home_spread_odds": num(h.get("spreadOdds")), "away_spread_odds": num(a.get("spreadOdds")),
+            "total": num(p.get("overUnder")), "over_odds": num(p.get("overOdds")), "under_odds": num(p.get("underOdds")),
+            "home_ml": num(h.get("moneyLine")), "away_ml": num(a.get("moneyLine"))}
 
 
 def injuries(full):

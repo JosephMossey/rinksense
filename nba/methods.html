@@ -81,6 +81,19 @@
     <p>One difference from the team-model test: here the backtest knows who actually played in each game, standing in for the injury report. That's what the live version gets from ESPN each morning. Injury reports are usually right but not always, so the live results may be a little worse.</p>
   </section>
 
+  <section class="card msec" id="lock">
+    <span class="tag">For fun</span>
+    <h2>Lock of the day</h2>
+    <p>Each morning, every bet DraftKings offers on the day's games is priced two ways. The <b>book's chance</b> is its two prices with its built-in margin removed. <b>Our chance</b> is the share of the 10,000 simulations in which the bet wins (pushes left out). The lock is the bet where our chance beats the book's by the most.</p>
+    <ul>
+      <li><b>Game lock:</b> spreads, totals and moneylines from ESPN's free feed. Totals use the team simulator, whose scoring level was tested (about 114 points a team, against 115 in real games). The margin is moved to the combined model's.</li>
+      <li><b>Player lock:</b> points and rebounds props from The Odds API, for players projected for 20+ minutes (injury bumps count). Each prop is priced from that player's 10,000 simulated lines, with a per-stat correction measured on 2024-25. The raw player simulation scored a little high.</li>
+      <li><b>Sanity limits:</b> "edges" over 25%, or prices longer than ±250, are skipped. Those almost always mean a stale line or a name mismatch, not real value.</li>
+      <li><b>Record:</b> each lock can change until its game tips off, then it's frozen and graded the next morning at 1 unit per bet. Player props are voided if he doesn't play, as the books do.</li>
+    </ul>
+    <p class="limit">Honest caveat: past betting lines aren't free, so none of this was tested against the books before launch. The record starts on launch day, and markets are hard to beat.</p>
+  </section>
+
   <section class="card msec" id="test">
     <span class="tag">Honesty</span>
     <h2>How it was tested</h2>

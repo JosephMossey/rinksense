@@ -121,6 +121,63 @@
     box.querySelectorAll('.bxt').forEach((x) => { x.hidden = x.dataset.t !== b.dataset.t; });
   });
 
+  // ---------- lock of the day ----------
+  function lockBox() {
+    const LK = D.locks;
+    if (!LK) return '';
+    const odds = (p) => (p > 0 ? `+${p}` : `${p}`);
+    const team = (t) => esc(t);
+    const why = (c, kind) => {
+      if (kind === 'player') {
+        const g = D.games.find((x) => x.id === c.gid);
+        const row = g && g.box ? (g.box[c.team] || []).find((r) => r.pid === c.pid) : null;
+        const opp = g ? (c.team === g.home ? g.away : g.home) : '';
+        const lines = [`Our 10,000 simulations project ${c.proj} ${esc(c.stat)} in ${c.min} minutes; he goes ${c.side} ${c.line} in ${Math.round(c.ours * 100)}% of them (pushes left out).`];
+        if (row && row.form) lines.push(`Form: ${row.form > 0 ? 'running hot' : 'running cold'} over his last 10 games (${row.form > 0 ? '+' : ''}${row.form} on our 9-step scale). Form is shown for context; testing found it doesn't improve predictions.`);
+        if (row && row.style) lines.push(`Playstyle: ${esc(STYLE[row.style] || row.style)}, against ${esc(opp)}.`);
+        if (g && g.missing && g.missing[c.team] && g.missing[c.team].length) lines.push(`${esc(c.team)} is missing ${g.missing[c.team].map(esc).join(', ')}, so his minutes and shots go up in the sims.`);
+        lines.push('Home/away and history against this team are only lightly reflected (through his season numbers), because single-player samples are small.');
+        return lines;
+      }
+      const g = D.games.find((x) => x.id === c.gid);
+      if (!g) return [];
+      const L = [];
+      if (c.type === 'total') L.push(`Our team simulations put the middle total at ${g.total}; the line is ${c.line}.`);
+      if (c.type === 'spread') L.push(`Our combined model expects ${esc(g.m_final >= 0 ? g.home : g.away)} by ${Math.abs(g.m_final).toFixed(1)}; the line is ${esc(g.odds.details)}.`);
+      if (c.type === 'moneyline') L.push(`Our combined model gives ${team(c.team)} ${Math.round(c.ours * 100)}% to win.`);
+      L.push(`That bet wins in ${Math.round(c.ours * 100)}% of 10,000 simulated games, against the book's ${Math.round(c.book * 100)}% once its margin is taken out.`);
+      if (g.missing) Object.entries(g.missing).forEach(([t, m]) => { if (m.length) L.push(`${esc(t)} is missing ${m.map(esc).join(', ')}.`); });
+      return L;
+    };
+    const card = (kind) => {
+      const c = LK.today[kind], R = LK.record[kind];
+      const rec = `<div class="lkrec"><span>Record <b>${R.w}–${R.l}${R.p ? `–${R.p}` : ''}</b></span><span>Units <b>${R.units >= 0 ? '+' : ''}${R.units.toFixed(2)}</b></span></div>`;
+      if (!c) {
+        const msg = kind === 'player' ? (LK.log && LK.log.props && LK.log.props.startsWith('no ODDS') ? 'Waiting for player prop odds: the odds key isn\'t set up yet.' : 'No player prop today cleared our checks.') : 'No game line today where we disagree with the book.';
+        return `<div class="lkpane" data-k="${kind}"${kind === 'game' ? '' : ' hidden'}><p class="pnote">${msg}</p>${rec}</div>`;
+      }
+      const g = D.games.find((x) => x.id === c.gid);
+      const locked = g && g.state !== 'pre';
+      const runners = (LK.today[kind + '_runners'] || []).slice(0, 4).map((r) => `<tr><td>${esc(r.pick)}${r.away ? `<small>${esc(r.away)} @ ${esc(r.home)}</small>` : ''}</td><td>${odds(r.price)}</td><td>${Math.round(r.book * 100)}%</td><td>${Math.round(r.ours * 100)}%</td><td>+${(r.edge * 100).toFixed(1)}%</td></tr>`).join('');
+      return `<div class="lkpane" data-k="${kind}"${kind === 'game' ? '' : ' hidden'}>
+        <div class="lkpick">${esc(c.pick)} <span>${odds(c.price)} · DraftKings</span></div>
+        <div class="lksub">${esc(c.away)} @ ${esc(c.home)} · ${tm(c.time)} · ${locked ? 'locked at tip-off' : 'can still change until tip-off'}</div>
+        <div class="mstat6 lkst"><div><span class="gl">Book says</span><b>${Math.round(c.book * 100)}%</b><small>its price, margin removed</small></div><div><span class="gl">We say</span><b class="gold">${Math.round(c.ours * 100)}%</b><small>share of 10,000 sims</small></div><div><span class="gl">Edge</span><b>+${(c.edge * 100).toFixed(1)}%</b><small>our chance minus the book's</small></div></div>
+        <ul class="lkwhy">${why(c, kind).map((x) => `<li>${x}</li>`).join('')}</ul>
+        ${runners ? `<details class="lkrun"><summary>Runners-up</summary><table class="bxt"><thead><tr><th>Bet</th><th>Price</th><th>Book</th><th>Us</th><th>Edge</th></tr></thead><tbody>${runners}</tbody></table></details>` : ''}
+        ${rec}</div>`;
+    };
+    return `<div class="lkhead"><span class="lkword">Lock of the day</span><div class="bxtabs"><button class="lktab bxtab on" data-k="game">Game lock</button><button class="lktab bxtab" data-k="player">Player lock</button></div></div>
+      ${card('game')}${card('player')}
+      <p class="foot nbfoot">The Player lock is experimental: our player projections aren't yet as sharp as the books', so its "We say" is pulled halfway toward the book's number. Just for fun, not betting advice. Sportsbooks price these very well, our model hasn't been tested against betting lines before, and every miss stays in the record. Picks can change until their game tips off, then they're locked and graded the next morning (1 unit per lock at the listed price).</p>`;
+  }
+  $('lock').innerHTML = lockBox();
+  $('lock').addEventListener('click', (e) => {
+    const b = e.target.closest('.lktab'); if (!b) return;
+    $('lock').querySelectorAll('.lktab').forEach((x) => x.classList.toggle('on', x === b));
+    $('lock').querySelectorAll('.lkpane').forEach((x) => { x.hidden = x.dataset.k !== b.dataset.k; });
+  });
+
   // ---------- track record ----------
   const graded = Object.entries(P).filter(([, p]) => p.final).sort((x, y) => y[1].date.localeCompare(x[1].date));
   const s = D.summary, stat = (v, l, t) => `<div class="mstat"><div class="gl">${l}</div><div class="kv">${v}</div><small>${t}</small></div>`;

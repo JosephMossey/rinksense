@@ -113,9 +113,20 @@ def build_side(team, opp, R, book, L, X, inj, n, rng):
         r["min"] = book.proj_min(r["pid"])
         if r["min"] >= 4 or r["play"] < 1:
             keep.append(r)
+    # minutes add up to 240: the rotation keeps its recent minutes and the deep bench gets what's left
+    order = sorted(range(len(keep)), key=lambda i: -keep[i]["min"])
+    left = 240.0
+    for i in order:
+        exp = keep[i]["min"] * keep[i]["play"]
+        give = min(exp, max(left, 0.0))
+        keep[i]["min"] = give / keep[i]["play"] if keep[i]["play"] > 0 else 0.0
+        left -= give
+    keep = [r for r in keep if r["min"] > 0.5 or r["play"] < 1]
     ids = [r["pid"] for r in keep]
     avail = (rng.random((n, len(ids))) < np.array([r["play"] for r in keep])[None, :]).astype(float)
     avail[avail.sum(1) < 5] = 1.0
+    # minutes swing from night to night (foul trouble, blowouts, hot hands): about +/-15% per player per game
+    avail = avail * np.exp(rng.normal(0, 0.15, avail.shape))
     lg = R.lg()
     side = {"R": [book.rates(p, L) for p in ids], "mins": np.array([r["min"] for r in keep]), "avail": avail,
             "dfn": R.team(team, "d"), "lg": lg, "orb": float(nm.combine(R.team(team, "o"), R.team(opp, "d"), lg)[6]),
@@ -124,11 +135,12 @@ def build_side(team, opp, R, book, L, X, inj, n, rng):
     return side, keep
 
 
-def box_out(keep, box, dreb, avail, mins):
+def box_out(keep, box, dreb, avail, mins, sc=None):
     """Median box score per player across sims (only sims where he plays count for his line)."""
     m = mins[None, :] * avail
     m = m / m.sum(1, keepdims=True) * 240
-    pts = npl.points(box)
+    sc = sc or {}
+    pts = npl.points(box) * sc.get("pts", 1.0)          # backtest-measured correction per stat
     out = []
     for j, r in enumerate(keep):
         on = avail[:, j] > 0
@@ -136,10 +148,11 @@ def box_out(keep, box, dreb, avail, mins):
             out.append({**{k: r[k] for k in ("pid", "name", "short", "pos", "form", "status", "detail")}, "plays": 0})
             continue
         med = lambda a: float(np.median(a[on]))
-        reb = box[:, j, 7] + dreb[:, j]
+        reb = (box[:, j, 7] + dreb[:, j]) * sc.get("reb", 1.0)
+        astj, tpmj = box[:, j, 8] * sc.get("ast", 1.0), box[:, j, 3] * sc.get("tpm", 1.0)
         out.append({**{k: r[k] for k in ("pid", "name", "short", "pos", "form", "status", "detail")}, "style": r.get("style"), "plays": round(float(on.mean()), 2),
                     "min": round(med(m[:, j])), "pts": round(med(pts[:, j]), 1), "pts_mean": round(float(pts[on, j].mean()), 1),
-                    "reb": round(med(reb), 1), "ast": round(med(box[:, j, 8]), 1), "tpm": round(med(box[:, j, 3]), 1),
+                    "reb": round(med(reb), 1), "ast": round(med(astj), 1), "tpm": round(med(tpmj), 1),
                     "p20": round(float((pts[on, j] >= 20).mean()), 3)})
     out.sort(key=lambda x: (-(x.get("min") or 0)))
     return out
