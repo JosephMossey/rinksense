@@ -33,10 +33,20 @@
   function box(g) {
     if (!g.box) return '';
     const tab = (t, on) => `<button class="bxtab${on ? ' on' : ''}" data-t="${esc(t)}">${esc(g.names[t])}</button>`;
-    const R = { pass: 'Passing', rush: 'Rushing', rec: 'Receiving' };
-    const tbl = (t) => `<table class="bxt" data-t="${esc(t)}"${t === g.home ? '' : ' hidden'}><thead><tr><th>Player</th><th>Yards</th><th></th></tr></thead><tbody>${(g.box[t] || []).map((r) => `<tr><td>${esc(r.name)}</td><td>${r.yds}</td><td><span class="pos">${R[r.role]}</span></td></tr>`).join('')}</tbody></table>`;
-    return `<div class="bx"><div class="gl bxh">Projected yards · middle result (experimental)</div><div class="bxtabs">${tab(g.home, true)}${tab(g.away, false)}</div>${tbl(g.home)}${tbl(g.away)}
-      <p class="foot nbfoot">Team passing and rushing yards from each offense vs that defense, rising and falling with the simulated score; split by each player's share over his team's last five games, with injured players removed. Not tested yet.</p></div>`;
+    const SP = { qb1: 'QB', rb1: 'RB1', rb2: 'RB2', rb3: 'RB3', wr1: 'WR1', wr2: 'WR2', wr3: 'WR3', te1: 'TE1', te2: 'TE2' };
+    const dash = (v) => (v ? v : '–');
+    const tbl = (t) => {
+      const rows = (g.box[t] || []).map((r) => {
+        if (!r.plays) return `<tr class="out"><td>${esc(r.name)} <span class="pos">${SP[r.spot] || ''}</span><small class="inj">${esc(r.note || 'out')}</small></td><td colspan="8">Out</td></tr>`;
+        const q = r.plays < 1 ? `<small class="inj">${esc(r.note)}: plays in ${Math.round(r.plays * 100)}% of sims</small>` : '';
+        return `<tr><td>${esc(r.name)} <span class="pos">${SP[r.spot] || ''}</span>${q}</td><td>${r.att ? `${r.cmp}/${r.att}` : '–'}</td><td>${r.pass_yds ? r.pass_yds : '–'}</td><td>${r.att ? `${r.pass_td} / ${r.int}` : '–'}</td><td>${dash(r.car)}</td><td>${r.car ? r.rush_yds : '–'}</td><td>${r.tgt ? `${r.rec}/${r.tgt}` : '–'}</td><td>${r.tgt ? r.rec_yds : '–'}</td><td>${Math.round(r.td_any * 100)}%</td></tr>`;
+      }).join('');
+      return `<div class="tablebox nfbx"><table class="bxt" data-t="${esc(t)}"${t === g.home ? '' : ' hidden'}><thead><tr><th>Player</th><th>C/Att</th><th>Pass</th><th>TD/INT</th><th>Car</th><th>Rush</th><th>Rec/Tgt</th><th>Rec yds</th><th>Any TD</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    };
+    const outs = (t) => (g.out && g.out[t] && g.out[t].length ? `<p class="foot nbfoot"><b>${esc(t)} out:</b> ${g.out[t].map(esc).join(', ')}</p>` : '');
+    return `<div class="bx"><div class="gl bxh">Projected box score · middle result of 10,000 games</div><div class="bxtabs">${tab(g.home, true)}${tab(g.away, false)}</div>${tbl(g.home)}${tbl(g.away)}
+      ${outs(g.home)}${outs(g.away)}
+      <p class="foot nbfoot">Who plays: active roster, the official injury report (Out 0%, Doubtful 25%, Questionable 75% of sims) and ESPN's depth chart. Usage from each player's last 8 games he actually played. Every sim builds the box play by play: pass attempts and carries (more runs when ahead), targets and carries by share, catches, yards, touchdowns from the simulated scoring drives. Not yet tested against real box scores.</p></div>`;
   }
   function card(g) {
     const a = g.away, h = g.home;

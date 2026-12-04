@@ -98,8 +98,8 @@ def matchup(o, d, lg, shift=0.0):
     return p / p.sum()
 
 
-def simulate(ph, pa, pace, rng, n=NSIM, pat=0.94):
-    """Home and away scores for n games, drive by drive."""
+def simulate(ph, pa, pace, rng, n=NSIM, pat=0.94, detail=False):
+    """Home and away scores for n games, drive by drive. detail=True also returns touchdowns, turnovers and drives."""
     N = np.clip(np.round(rng.normal(pace, 1.0, n)), 7, 16).astype(int)
     m = int(N.max())
     pts = {}
@@ -108,7 +108,7 @@ def simulate(ph, pa, pace, rng, n=NSIM, pat=0.94):
         out = np.where(np.arange(m)[None, :] < N[:, None], out, 2)          # drives past N count as nothing
         own = np.where(out == 0, 6 + (rng.random((n, m)) < pat), 0) + np.where(out == 1, 3, 0)
         give = np.where(out == 4, 7, 0) + np.where(out == 5, 2, 0)           # points for the other team
-        pts[key] = (own.sum(1), give.sum(1))
+        pts[key] = (own.sum(1), give.sum(1), (out == 0).sum(1), ((out == 3) | (out == 4)).sum(1))
     H = pts["h"][0] + pts["a"][1]
     A = pts["a"][0] + pts["h"][1]
     # overtime: each side gets up to two drives; first score wins, otherwise a tie
@@ -123,6 +123,8 @@ def simulate(ph, pa, pace, rng, n=NSIM, pat=0.94):
         aw = ~hw & ((r[:, 1] < sc_a) | (r[:, 3] < sc_a))
         idx = np.where(tie)[0]
         H[idx[hw]] += 3; A[idx[aw]] += 3
+    if detail:
+        return A, H, ot, {"h": {"td": pts["h"][2], "to": pts["h"][3], "drives": N}, "a": {"td": pts["a"][2], "to": pts["a"][3], "drives": N}}
     return A, H, ot
 
 

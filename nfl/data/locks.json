@@ -15,7 +15,7 @@
    "away": "MIA",
    "home": "DEN",
    "time": "2026-12-06T21:05Z",
-   "made": "2026-12-04T00:47Z"
+   "made": "2026-12-04T04:47Z"
   },
   "game_runners": [
    {
@@ -25,11 +25,11 @@
     "line": 38.5,
     "side": "over",
     "price": -104.0,
-    "ours": 0.5937,
+    "ours": 0.6025,
     "book": 0.488,
-    "edge": 0.1057,
-    "ev": 0.3719,
-    "raw": 0.6994,
+    "edge": 0.1145,
+    "ev": 0.4064,
+    "raw": 0.717,
     "away": "PHI",
     "home": "ARI",
     "time": "2026-12-06T21:05Z"
@@ -49,22 +49,6 @@
     "away": "HOU",
     "home": "PIT",
     "time": "2026-12-07T01:20Z"
-   },
-   {
-    "gid": "401873095",
-    "type": "total",
-    "pick": "Over 46.5",
-    "line": 46.5,
-    "side": "over",
-    "price": -104.0,
-    "ours": 0.5899,
-    "book": 0.488,
-    "edge": 0.102,
-    "ev": 0.3572,
-    "raw": 0.6919,
-    "away": "SF",
-    "home": "NYG",
-    "time": "2026-12-06T18:00Z"
    },
    {
     "gid": "401873103",
@@ -97,6 +81,22 @@
     "away": "WAS",
     "home": "TEN",
     "time": "2026-12-06T18:00Z"
+   },
+   {
+    "gid": "401873100",
+    "type": "total",
+    "pick": "Over 44.5",
+    "line": 44.5,
+    "side": "over",
+    "price": -110.0,
+    "ours": 0.5853,
+    "book": 0.5011,
+    "edge": 0.0842,
+    "ev": 0.2781,
+    "raw": 0.6695,
+    "away": "JAX",
+    "home": "CHI",
+    "time": "2026-12-06T18:00Z"
    }
   ],
   "player": {
@@ -118,7 +118,9 @@
    "away": "KC",
    "home": "LA",
    "time": "2026-12-04T01:15Z",
-   "made": "2026-12-04T00:47Z"
+   "made": "2026-12-04T00:47Z",
+   "result": "void",
+   "units": 0.0
   },
   "player_runners": [
    {

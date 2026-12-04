@@ -48,7 +48,7 @@ def season(y):
             # player lines
             for pid, p in pas.groupby("passer_player_id"):
                 players.append({"game_id": gid, "season": y, "week": r["week"], "team": t, "opp": opp, "home": r["home"], "pid": pid,
-                                "name": p.passer_player_name.iloc[0], "role": "pass", "att": int(p.pass_attempt.sum() - p.sack.sum()),
+                                "name": p.passer_player_name.iloc[0], "role": "pass", "att": int(p.pass_attempt.sum() - p.sack.sum()), "cmp": int(p.complete_pass.sum()),
                                 "yds": float(p[p.sack == 0].yards_gained.sum()), "td": int(p.pass_touchdown.sum()), "int": int(p.interception.sum())})
             for pid, p in run.groupby("rusher_player_id"):
                 players.append({"game_id": gid, "season": y, "week": r["week"], "team": t, "opp": opp, "home": r["home"], "pid": pid,

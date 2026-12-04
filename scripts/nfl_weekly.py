@@ -22,6 +22,7 @@ import requests
 import nba_locks as LK
 import nfl_data as ND
 import nfl_model as NM
+import nfl_players as NP
 
 HERE = Path(__file__).resolve().parents[1]
 RAW = HERE.parent / "raw" / "nfl"
@@ -131,6 +132,9 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--no-fetch", action="store_true"); a = ap.parse_args()
     if not a.no_fetch:
         fetch_season()
+        NP.fetch(SEASON)
+    ST = NP.status(SEASON)
+    SNAPS = pd.read_csv(NP.EXTRA / f"snap_counts_{SEASON}.csv", low_memory=False)
     M = json.loads((RAW / "model.json").read_text()) if (RAW / "model.json").exists() else json.loads((OUT / "model_params.json").read_text())
     QA = json.loads((RAW / "qb_adj.json").read_text()) if (RAW / "qb_adj.json").exists() else M["qb_adj"]
     (OUT / "model_params.json").write_text(json.dumps({**{k: M[k] for k in ("chosen", "keep", "stack")}, "qb_adj": QA}))
@@ -174,12 +178,23 @@ def main():
         if state == "pre":
             odds, inj, wx = summary(e["id"])
             g.update(odds=odds, weather=wx, injuries={t: [i for i in v if i["status"] in ("Out", "Doubtful", "Questionable")] for t, v in inj.items()})
-            qh, qa = starter(T, P26, h_, inj), starter(T, P26, a_, inj)
+            roles = {}
+            for side_, tm in (("home", h_), ("away", a_)):
+                try:
+                    roles[tm] = NP.depth(c[side_]["team"]["id"], ST)
+                except requests.RequestException:
+                    roles[tm] = {}
+            def qb_pick(tm):                      # depth-chart QB1 if he's healthy, else the next healthy one
+                for gid in roles[tm].get("qb", []):
+                    if ST.get(gid, {}).get("play", 1) >= 0.5:
+                        return gid, ST[gid]["name"]
+                return starter(T, P26, tm, inj)
+            qh, qa = qb_pick(h_), qb_pick(a_)
             ph = NM.matchup(R.side(h_, "o"), R.side(a_, "d"), lg, M["chosen"]["h"])
             pa = NM.matchup(R.side(a_, "o"), R.side(h_, "d"), lg, -M["chosen"]["h"])
             pace = (R.team_pace(h_) + R.team_pace(a_)) / 2
             rng = np.random.default_rng(int(e["id"]) % 100000)
-            A, H, ot = NM.simulate(ph, pa, pace, rng)
+            A, H, ot, DET = NM.simulate(ph, pa, pace, rng, detail=True)
             # tonight's QBs vs each team's usual passing, in points (measured on 2021-23; margins only, it hurt totals)
             qadj = QA["b_margin"] * (R.qb_rel(h_, qh[0]) - R.qb_rel(a_, qa[0]))
             half = int(round(qadj / 2))
@@ -201,29 +216,18 @@ def main():
                 x["ours"] = x["book"] + LK.SHRINK * (x["raw"] - x["book"])     # the market beat us in testing: meet it halfway
                 x["edge"] = x["ours"] - x["book"]
                 game_c.append({**x, "away": a_, "home": h_, "time": e["date"]})
-            # experimental player yards: team yards scaled with simulated scoring
-            box = {}
-            for tm, opp, pts_s, ep in ((h_, a_, H, float(H.mean())), (a_, h_, A, float(A.mean()))):
-                x26 = T[(T.season == SEASON) & (T.team == tm)]
-                o26 = T[(T.season == SEASON) & (T.team == opp)]
-                lgp, lgr = T[T.season == SEASON].pass_yds.mean(), T[T.season == SEASON].rush_yds.mean()
-                exp_p = (x26.pass_yds.mean() if len(x26) else lgp) * ((T[(T.season == SEASON) & (T.opp == opp)].pass_yds.mean() if len(o26) else lgp) / lgp)
-                exp_r = (x26.rush_yds.mean() if len(x26) else lgr) * ((T[(T.season == SEASON) & (T.opp == opp)].rush_yds.mean() if len(o26) else lgr) / lgr)
-                f = np.clip(pts_s / max(ep, 1), 0.2, 3) ** 0.5 * np.exp(rng.normal(0, 0.12, len(pts_s)))
-                rows = player_box(P26, tm, inj, exp_p * f, exp_r * f, 40, rng)
-                qn = (g["qb"].get(tm) or "")
-                rows.append({"pid": "qb", "name": qn, "role": "pass", "samples": exp_p * f * 1.07})   # passing yards include sack yardage lost; ~7% back
-                box[tm] = rows
-            g["box"] = {tm: sorted([{"name": r_["name"], "role": r_["role"], "yds": int(np.median(r_["samples"]))} for r_ in rows if np.median(r_["samples"]) >= 8],
-                                   key=lambda r_: (r_["role"] != "pass", -r_["yds"]))[:9] for tm, rows in box.items()}
+            # player box scores: who plays (roster, injury report, depth chart), built play by play in every simulation
+            T26 = T[T.season == SEASON]
+            box, samples = {}, {}
+            for tm, key_, pts_s in ((h_, "h", H), (a_, "a", A)):
+                sims_ = {"pts": pts_s, "td": DET[key_]["td"], "to": DET[key_]["to"], "drives": DET[key_]["drives"],
+                         "margin": (H - A) if key_ == "h" else (A - H)}
+                box[tm], samples[tm] = NP.project(tm, P26, T26, SNAPS, ST, roles.get(tm, {}), (qh if tm == h_ else qa)[0], sims_, rng)
+            g["box"] = box
+            g["out"] = {tm: sorted({v["name"] + (f" ({v['note']})" if v["note"] else "") for v in ST.values()
+                                    if v["team"] == tm and v["play"] == 0 and v["pos"] in ("QB", "RB", "WR", "TE") and v["note"] in ("Out", "injured reserve")})[:8] for tm in (h_, a_)}
             pr = prop_events.get(LK.nickname(g["names"][h_]))
             if pr:
-                allp = {}
-                for tm, rows in box.items():
-                    for r_ in rows:
-                        allp[LK.name_key(r_["name"].replace(".", " "))] = (tm, r_)
-                for (mk, pk, line), sides in {}.items():
-                    pass
                 pairs = {}
                 for r_ in pr:
                     if r_["market"] in PROP_STAT and r_["line"] is not None:
@@ -231,18 +235,17 @@ def main():
                 for (mk, player, line), sides in pairs.items():
                     if "over" not in sides or "under" not in sides:
                         continue
-                    last = LK.name_key(player).split()[-1]
-                    first = LK.name_key(player)[0]
-                    hit = [(tm, r_) for tm, rows in box.items() for r_ in rows if r_["role"] == PROP_STAT[mk][0] and r_["name"].split(".")[-1].lower() == last and r_["name"][0].lower() == first]
-                    if not hit:
+                    hit = [(tm, s_) for tm, d_ in samples.items() for nm_, s_ in d_.items() if LK.name_key(nm_) == LK.name_key(player)]
+                    stat = PROP_STAT[mk][0]
+                    if not hit or stat not in hit[0][1]:
                         continue
-                    tm, r_ = hit[0]
-                    xs = r_["samples"]
-                    raw = float((xs > line).mean())
+                    tm, s_ = hit[0]
+                    xs = s_[stat]
+                    raw = float((xs > line).mean() / max(1 - (xs == line).mean(), 1e-9))
                     bo, bu = LK.fair(sides["over"]["price"], sides["under"]["price"])
                     for side, rr, book in (("over", raw, bo), ("under", 1 - raw, bu)):
                         ours = book + LK.SHRINK * (rr - book)
-                        prop_c.append({"gid": e["id"], "type": "prop", "stat": PROP_STAT[mk][1], "player": player, "pid": r_["pid"], "team": tm,
+                        prop_c.append({"gid": e["id"], "type": "prop", "stat": PROP_STAT[mk][1], "player": player, "pid": player, "team": tm,
                                        "pick": f"{player} {side} {line:g} {PROP_STAT[mk][1]}", "side": side, "line": line, "price": sides[side]["price"],
                                        "ours": ours, "raw": rr, "book": book, "edge": ours - book, "proj": int(np.median(xs)), "away": a_, "home": h_, "time": e["date"]})
         elif g["id"] in picks:
