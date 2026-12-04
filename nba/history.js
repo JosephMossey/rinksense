@@ -44,7 +44,7 @@ window.RSHist = (() => {
     if (g.p != null) {
       const fav = g.p >= 0.5 ? h : a, pp = cfg.proj(g);
       const proj = pp ? ` · proj. ${esc(pp[1] >= pp[0] ? h : a)} ${Math.round(Math.max(...pp))}-${Math.round(Math.min(...pp))}` : '';
-      pre = `<div class="hpre">Pregame: ${esc(fav)} ${Math.round(Math.max(g.p, 1 - g.p) * 100)}%${proj}</div>`;
+      pre = `<div class="hpre">Pregame: ${esc(fav)} ${Math.round(Math.max(g.p, 1 - g.p) * 100)}%${proj}${g.rebuilt ? '<small>The pick was saved before kickoff. The projection was rebuilt after kickoff from pregame data only.</small>' : ''}</div>`;
     }
     const views = [['final', 'Final'], ...(g.box ? [['proj', 'Projection'], ['cmp', 'Compare']] : [])];
     const tables = [];
@@ -66,7 +66,7 @@ window.RSHist = (() => {
       <button class="whybtn hbtn" aria-expanded="false">Box score</button>
       <div class="hbox" hidden><div class="hctl"><div class="hseg">${views.map(([v, l], i) => `<button class="hsv${i ? '' : ' on'}" data-v="${v}">${l}</button>`).join('')}</div>
       <div class="bxtabs">${[h, a].map((t, i) => `<button class="bxtab htm${i ? '' : ' on'}" data-t="${esc(t)}">${esc(g.names[t])}</button>`).join('')}</div></div>
-      ${tables.join('')}<p class="foot nbfoot">${g.box ? 'Projection is the middle result of our 10,000 pregame simulations, saved before the game started and never changed. ' : ''}Final box score from ESPN.</p></div></article>`;
+      ${tables.join('')}<p class="foot nbfoot">${!g.box ? '' : g.rebuilt ? 'Projection is the middle result of 10,000 simulations, rebuilt after kickoff from data that ended before this game (earlier games, injury report, same random seed). ' : 'Projection is the middle result of our 10,000 pregame simulations, saved before the game started and never changed. '}Final box score from ESPN.</p></div></article>`;
   }
   function bind(root) {
     root.addEventListener('click', (e) => {

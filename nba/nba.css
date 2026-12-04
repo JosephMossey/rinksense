@@ -117,3 +117,4 @@
 .lrow { grid-template-columns: 70px minmax(0, 1fr) 46px 56px 54px; }
 .lrow > :last-child { justify-self: end; }
 @media (max-width: 520px) { .lrow { grid-template-columns: 46px minmax(0, 1fr) 38px 50px; } }
+.hpre small { display: block; font-size: 11px; color: var(--dim); margin-top: 3px; }

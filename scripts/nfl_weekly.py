@@ -132,7 +132,9 @@ def player_box(P26, team, inj, pass_y, rush_y, rec_share_noise, rng):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--no-fetch", action="store_true"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--no-fetch", action="store_true")
+    ap.add_argument("--rebuild", nargs="*", default=[], help="ESPN ids of started games: rebuild the projection from pregame data, labeled as rebuilt")
+    a = ap.parse_args()
     if not a.no_fetch:
         fetch_season()
         NP.fetch(SEASON)
@@ -179,7 +181,8 @@ def main():
              "names": {a_: c["away"]["team"]["displayName"], h_: c["home"]["team"]["displayName"]},
              "rec": {a_: c["away"].get("records", [{}])[0].get("summary", ""), h_: c["home"].get("records", [{}])[0].get("summary", "")},
              "score": [c["away"].get("score"), c["home"].get("score")]}
-        if state == "pre":
+        rebuild = state != "pre" and e["id"] in a.rebuild
+        if state == "pre" or rebuild:
             odds, inj, wx = summary(e["id"])
             g.update(odds=odds, weather=wx, injuries={t: [i for i in v if i["status"] in ("Out", "Doubtful", "Questionable")] for t, v in inj.items()})
             roles = {}
@@ -213,9 +216,11 @@ def main():
                      margin={"mean": round(float((H - A).mean()), 1), "sd": round(float((H - A).std()), 1), "q": [int(v) for v in q]},
                      total=int(np.median(A + H)), pts=[round(float(A.mean()), 1), round(float(H.mean()), 1)], ot=round(float(ot.mean()), 4),
                      close=round(float((np.abs(H - A) <= 3).mean()), 3), drives={h_: drive(ph), a_: drive(pa)}, pace=round(pace, 1))
-            if g["id"] not in picks or picks[g["id"]].get("state", "pre") == "pre":
+            if rebuild:
+                pass
+            elif g["id"] not in picks or picks[g["id"]].get("state", "pre") == "pre":
                 picks[g["id"]] = {"week": week, "time": e["date"], "away": a_, "home": h_, "p": g["p"], "margin": g["margin"]["mean"], "made": now.strftime("%Y-%m-%dT%H:%MZ")}
-            for x in LK.game_candidates(e["id"], a_, h_, odds, H - A, A + H, p):
+            for x in ([] if rebuild else LK.game_candidates(e["id"], a_, h_, odds, H - A, A + H, p)):
                 x["raw"] = x["ours"]
                 x["ours"] = x["book"] + LK.SHRINK * (x["raw"] - x["book"])     # the market beat us in testing: meet it halfway
                 x["edge"] = x["ours"] - x["book"]
@@ -230,7 +235,7 @@ def main():
             g["box"] = box
             g["out"] = {tm: sorted({v["name"] + (f" ({v['note']})" if v["note"] else "") for v in ST.values()
                                     if v["team"] == tm and v["play"] == 0 and v["pos"] in ("QB", "RB", "WR", "TE") and v["note"] in ("Out", "injured reserve")})[:8] for tm in (h_, a_)}
-            pr = prop_events.get(LK.nickname(g["names"][h_]))
+            pr = None if rebuild else prop_events.get(LK.nickname(g["names"][h_]))
             if pr:
                 pairs = {}
                 for r_ in pr:
@@ -252,6 +257,10 @@ def main():
                         prop_c.append({"gid": e["id"], "type": "prop", "stat": PROP_STAT[mk][1], "player": player, "pid": player, "team": tm,
                                        "pick": f"{player} {side} {line:g} {PROP_STAT[mk][1]}", "side": side, "line": line, "price": sides[side]["price"],
                                        "ours": ours, "raw": rr, "book": book, "edge": ours - book, "proj": int(np.median(xs)), "away": a_, "home": h_, "time": e["date"]})
+            if rebuild:                                   # keep the real pregame pick; add the rebuilt projection next to it
+                saved = HS.get(hkey, g["id"]) or {}
+                g.update({k: saved[k] for k in ("p", "fin", "right") if k in saved}, rebuilt=True, locked=True)
+                HS.file(hkey)["games"][g["id"]] = json.loads(json.dumps(g, default=float))
         else:
             saved = HS.get(hkey, g["id"])
             if saved and saved.get("p") is not None:          # the pregame prediction, frozen at kickoff
