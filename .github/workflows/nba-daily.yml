@@ -2,10 +2,16 @@ name: NBA daily picks (and NFL weekly)
 
 # Every morning: pull last night's results from ESPN, re-rate every team, simulate today's games,
 # grade finished picks, and commit the NBA data files. Picks for games that have started are never changed.
+#
+# GitHub often starts scheduled runs hours late (or drops them), so there are three tries a day.
+# Whichever starts first does the work; the later ones see today's picks are already in and stop,
+# which also keeps the odds API inside its free monthly credits.
 on:
   schedule:
-    - cron: "0 14 * * *"     # 14:00 UTC = 9 AM ET in winter, 10 AM ET in summer (GitHub can start a little late)
-  workflow_dispatch: {}      # "Run workflow" button on the Actions tab
+    - cron: "17 14 * * *"    # 9:17 AM ET in winter (10:17 AM in summer): the normal run
+    - cron: "43 17 * * *"    # 12:43 PM ET backup
+    - cron: "11 21 * * *"    # 4:11 PM ET last backup, still before the first tip-off
+  workflow_dispatch: {}      # "Run workflow" button on the Actions tab: always runs
 
 permissions:
   contents: write
@@ -17,25 +23,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Already ran today?
+        id: done
+        if: github.event_name == 'schedule'
+        run: |
+          today=$(TZ=America/New_York date +%F)
+          if grep -q "\"date\":\"$today\"" nba/data/today.js; then
+            echo "Today's picks ($today) are already in; nothing to do."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
+        if: steps.done.outputs.skip != '1'
         with:
           python-version: "3.12"
-      - run: pip install numpy pandas requests scikit-learn pyarrow
+      - if: steps.done.outputs.skip != '1'
+        run: pip install numpy pandas requests scikit-learn pyarrow
       - name: Reuse ESPN box scores from earlier runs
+        if: steps.done.outputs.skip != '1'
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/../raw/nba/espn
           key: espn-${{ github.run_id }}
           restore-keys: espn-
-      - run: python scripts/nba_daily.py
+      - if: steps.done.outputs.skip != '1'
+        run: python scripts/nba_daily.py
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}     # player props; without it only game lines are used
-      - run: python scripts/nfl_weekly.py
+      - if: steps.done.outputs.skip != '1'
+        run: python scripts/nfl_weekly.py
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
       - name: Commit today's picks
+        if: steps.done.outputs.skip != '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add nba/data/today.js nba/data/record.js nba/data/picks.json nba/data/locks.json nba/data/history nfl/data/week.js nfl/data/picks.json nfl/data/locks.json nfl/data/history
-          git diff --cached --quiet || (git commit -m "NBA picks $(date -u +%F)" && git push)
+          git diff --cached --quiet || (git commit -m "NBA picks $(date -u +%F)" && git pull --rebase && git push)
