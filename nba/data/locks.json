@@ -717,7 +717,9 @@
    "away": "MIL",
    "home": "UTA",
    "time": "2026-12-06T22:00Z",
-   "made": "2026-12-06T21:38Z"
+   "made": "2026-12-06T21:38Z",
+   "result": "win",
+   "units": 0.676
   },
   "game_runners": [
    {
@@ -818,7 +820,10 @@
    "away": "LAC",
    "home": "MIN",
    "time": "2026-12-07T00:00Z",
-   "made": "2026-12-06T21:38Z"
+   "made": "2026-12-06T21:38Z",
+   "actual": 8,
+   "result": "win",
+   "units": 0.952
   },
   "player_runners": [
    {
@@ -937,5 +942,9 @@
     "time": "2026-12-07T00:00Z"
    }
   ]
+ },
+ "2026-12-07": {
+  "game_runners": [],
+  "player_runners": []
  }
 }
