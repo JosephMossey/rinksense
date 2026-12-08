@@ -144,6 +144,34 @@ def prop_candidates(gid, team_of, players, rows, offsets=None):
     return out
 
 
+GUARD = 0.20        # no prop that bets against a player's own season average by more than this
+GUARD_GAMES = 5
+
+
+def season_guardrail(cands, season_rows):
+    """Drop props where our projection sits more than GUARD below (for an under) or above (for an over) the
+    player's own per-game average this season. The player model pads rates with league average, which drags
+    down rookies and breakout players with no last season; those gaps show up as fake edges, not real ones."""
+    if season_rows is None or not len(season_rows):
+        return cands, []
+    R = season_rows.assign(reb=season_rows.oreb + season_rows.dreb, tpm=season_rows.fgm3)
+    R = R.assign(pra=R.pts + R.reb + R.ast)
+    g = R.groupby("pid")
+    avg, gp = g[["pts", "reb", "ast", "tpm", "pra"]].mean(), g.size()
+    keep, dropped = [], []
+    for c in cands:
+        col = STAT.get(c.get("market"), (None,))[0]
+        pid = str(c.get("pid"))
+        if col and pid in avg.index and gp[pid] >= GUARD_GAMES:
+            a = float(avg.at[pid, col])
+            off = (c["proj"] - a) / max(a, 1e-9)
+            if (c["side"] == "under" and off < -GUARD) or (c["side"] == "over" and off > GUARD):
+                dropped.append(f"{c['pick']} (we say {c['proj']:g}, his season {a:.1f})")
+                continue
+        keep.append(c)
+    return keep, dropped
+
+
 def slate_offsets(all_players, props):
     """Per stat: median gap between the book's line and our median projection across tonight's props."""
     gaps = {}

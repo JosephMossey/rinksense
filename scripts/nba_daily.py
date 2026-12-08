@@ -385,6 +385,7 @@ def main():
     lock_log["offsets"] = {k: round(v, 2) for k, v in offs.items()}
     for gid_, a_, h_, t_, pl, rows_ in pending_props:
         prop_c += [{**c_, "away": a_, "home": h_, "time": t_} for c_ in L_.prop_candidates(gid_, None, pl, rows_, offs)]
+    prop_c, lock_log["guardrail"] = L_.season_guardrail(prop_c, XP)
     # grade every pick whose game is now final
     finals = {}
     for d in pd.date_range(min([p["date"] for p in picks.values()] or [str(today)]), today):
