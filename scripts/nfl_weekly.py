@@ -131,6 +131,48 @@ def player_box(P26, team, inj, pass_y, rush_y, rec_share_noise, rng):
     return rows
 
 
+SHOWN_RUNNERS = 4      # the NFL page shows the first 4 runners-up
+
+
+def on_sunday(c):
+    return datetime.fromisoformat(c["time"].replace("Z", "+00:00")).astimezone(ET).weekday() == 6
+
+
+def player_slate(cur, runners, cands, state, now):
+    """Player lock of the week + runners-up.
+
+    Props are only pulled for games within 36 hours (odds credits), so early in the week only the
+    Thursday game has lines. Each pick freezes at its own game's kickoff; everything else keeps updating
+    as later games' lines come in, so Sunday props get a look. Thursday picks can stay if they are truly
+    the best, but once any Sunday prop qualifies, at least one is always in the lock or the shown runners."""
+    started = lambda c: state.get(c["gid"], "post") != "pre"
+    key = lambda c: (c["gid"], c["pick"])
+    made = now.strftime("%Y-%m-%dT%H:%MZ")
+    fresh = LK.best(cands)
+    if cur is None or not started(cur):
+        lock = {**fresh[0], "made": made} if fresh else cur         # no lines this run (e.g. odds error): keep the last pick
+    else:
+        lock = cur
+    used = {key(lock)} if lock else set()
+    keep = [r for r in runners if started(r) and key(r) not in used]            # frozen at their kickoff
+    used |= {key(r) for r in keep}
+    out = keep + [c for c in fresh if key(c) not in used]
+    out.sort(key=lambda c: -c["edge"])
+    out = out[:SHOWN_RUNNERS + 1]
+    shown = ([lock] if lock else []) + out[:SHOWN_RUNNERS]
+    if not any(on_sunday(c) for c in shown):
+        sun = [c for c in LK.best([c for c in cands if on_sunday(c)]) if key(c) not in used]
+        if sun:
+            # the best Sunday prop takes the place of the weakest runner-up that hasn't started yet
+            slot = next((i for i in range(min(len(out), SHOWN_RUNNERS) - 1, -1, -1) if not started(out[i])), None)
+            if slot is None or len(out) < SHOWN_RUNNERS:
+                out.insert(min(len(out), SHOWN_RUNNERS - 1), sun[0])
+            else:
+                out[slot] = sun[0]
+            out = out[:SHOWN_RUNNERS + 1]
+    return lock, out
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--no-fetch", action="store_true")
     ap.add_argument("--rebuild", nargs="*", default=[], help="ESPN ids of started games: rebuild the projection from pregame data, labeled as rebuilt")
@@ -294,6 +336,11 @@ def main():
     state = {g["id"]: g["state"] for g in games}
     for kind, cands in (("game", game_c), ("player", prop_c)):
         cur = wk.get(kind)
+        if kind == "player":
+            wk["player"], wk["player_runners"] = player_slate(cur, wk.get("player_runners", []), cands, state, now)
+            if wk["player"] is None:
+                wk.pop("player")
+            continue
         if cur is None or state.get(cur["gid"], "post") == "pre":
             top = LK.best(cands)
             if top:
