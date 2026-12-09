@@ -962,7 +962,9 @@
    "away": "SAS",
    "home": "MEM",
    "time": "2026-12-09T02:30Z",
-   "made": "2026-12-08T22:24Z"
+   "made": "2026-12-08T22:24Z",
+   "result": "loss",
+   "units": -1.0
   },
   "game_runners": [
    {
@@ -1047,7 +1049,10 @@
    "away": "SAS",
    "home": "MEM",
    "time": "2026-12-09T02:30Z",
-   "made": "2026-12-08T22:24Z"
+   "made": "2026-12-08T22:24Z",
+   "actual": 6,
+   "result": "loss",
+   "units": -1.0
   },
   "player_runners": [
    {
@@ -1166,5 +1171,104 @@
     "time": "2026-12-09T02:30Z"
    }
   ]
+ },
+ "2026-12-09": {
+  "game_runners": [],
+  "player_runners": []
+ },
+ "2026-12-10": {
+  "game": {
+   "gid": "401937109",
+   "type": "moneyline",
+   "pick": "WAS to win",
+   "team": "WAS",
+   "price": 156.0,
+   "ours": 0.5368,
+   "book": 0.3748,
+   "edge": 0.162,
+   "ev": 0.3742,
+   "away": "IND",
+   "home": "WAS",
+   "time": "2026-12-11T00:00Z",
+   "made": "2026-12-09T16:05Z"
+  },
+  "game_runners": [
+   {
+    "gid": "401937109",
+    "type": "total",
+    "pick": "Under 232.5",
+    "line": 232.5,
+    "side": "under",
+    "price": -110.0,
+    "ours": 0.6381,
+    "book": 0.5,
+    "edge": 0.1381,
+    "ev": 0.2182,
+    "away": "IND",
+    "home": "WAS",
+    "time": "2026-12-11T00:00Z"
+   },
+   {
+    "gid": "401937107",
+    "type": "total",
+    "pick": "Over 206.5",
+    "line": 206.5,
+    "side": "over",
+    "price": -110.0,
+    "ours": 0.623,
+    "book": 0.5,
+    "edge": 0.123,
+    "ev": 0.1894,
+    "away": "NYK",
+    "home": "CHA",
+    "time": "2026-12-11T00:00Z"
+   },
+   {
+    "gid": "401937109",
+    "type": "spread",
+    "pick": "WAS +4.5",
+    "team": "WAS",
+    "line": 4.5,
+    "price": -103.0,
+    "ours": 0.5628,
+    "book": 0.4848,
+    "edge": 0.078,
+    "ev": 0.1092,
+    "away": "IND",
+    "home": "WAS",
+    "time": "2026-12-11T00:00Z"
+   },
+   {
+    "gid": "401937110",
+    "type": "total",
+    "pick": "Under 231.5",
+    "line": 231.5,
+    "side": "under",
+    "price": -115.0,
+    "ours": 0.5699,
+    "book": 0.5108,
+    "edge": 0.0591,
+    "ev": 0.0655,
+    "away": "NOP",
+    "home": "BKN",
+    "time": "2026-12-11T00:30Z"
+   },
+   {
+    "gid": "401937117",
+    "type": "total",
+    "pick": "Over 220.5",
+    "line": 220.5,
+    "side": "over",
+    "price": -110.0,
+    "ours": 0.5551,
+    "book": 0.5,
+    "edge": 0.0551,
+    "ev": 0.0597,
+    "away": "HOU",
+    "home": "LAC",
+    "time": "2026-12-11T03:30Z"
+   }
+  ],
+  "player_runners": []
  }
 }

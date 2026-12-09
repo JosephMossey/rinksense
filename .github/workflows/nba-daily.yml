@@ -28,7 +28,7 @@ jobs:
         if: github.event_name == 'schedule'
         run: |
           today=$(TZ=America/New_York date +%F)
-          if grep -q "\"date\":\"$today\"" nba/data/today.js; then
+          if grep -q "\"date\":\"$today\",\"made\":\"$today" nba/data/today.js; then
             echo "Today's picks ($today) are already in; nothing to do."
             echo "skip=1" >> "$GITHUB_OUTPUT"
           fi
