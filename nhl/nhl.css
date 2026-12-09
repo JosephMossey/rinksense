@@ -1,0 +1,20 @@
+/* NHL predictor additions on top of the NBA page styles */
+.nhst { margin: 12px 0 4px; }
+.nhh { margin: 14px 0 6px; }
+.nhh small { text-transform: none; letter-spacing: 0; color: var(--dim); margin-left: 6px; font-size: 11px; }
+.nhgks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.nhgk { background: var(--card-2, #121c30); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nhgk b { font-weight: 500; font-size: 14px; }
+.nhgk em { font-style: normal; font-size: 11px; margin-left: 4px; }
+.nhgk em.ok { color: #5dcaa5; }
+.nhgk em.gs { color: #ffd166; }
+.nhgk small { color: var(--soft, #b7c2d8); font-size: 12px; }
+.nhchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.nhchip { background: var(--card-2, #121c30); border: 1px solid var(--line-2, #26344f); border-radius: 6px; padding: 4px 9px; font-size: 12px; color: var(--soft, #b7c2d8); }
+.nhchip b { font-weight: 500; margin-left: 4px; }
+.nhchip.hm b { color: #7aa0ff; }
+.nhchip.aw b { color: #ff8a80; }
+.nhtt td:first-child { text-align: left; }
+.bxt td.up { color: #5dcaa5; }
+.bxt td.dn { color: #ff8a80; }
+@media (max-width: 560px) { .nhgks { grid-template-columns: 1fr; } }

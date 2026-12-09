@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NHL Predictor · RINKSENSE</title>
+<meta name="description" content="Tonight's NHL games: expected goals, goalies, special teams and schedule, every final score worked out, with a locked track record.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RINKSENSE">
+<meta property="og:title" content="NHL Predictor · RINKSENSE">
+<meta property="og:description" content="Tonight's NHL games: expected goals, goalies, special teams and schedule, every final score worked out, with a locked track record.">
+<meta property="og:image" content="https://rinksense.netlify.app/docs/img/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RINKSENSE: NFL and NBA game predictors, MLB postseason and NHL tracking replays">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@jmanalytics">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../report.css">
+<link rel="stylesheet" href="../players.css">
+<link rel="stylesheet" href="../mlb/mlb.css">
+<link rel="stylesheet" href="../nba/nba.css">
+<link rel="stylesheet" href="nhl.css">
+</head>
+<body>
+<nav class="sitenav">
+  <div class="navin">
+    <a class="brand" href="../index.html">RINKSENSE</a>
+    <div class="sports">
+      <a class="sport on" href="../index.html" aria-current="page">NHL</a>
+      <a class="sport" href="../mlb/index.html">MLB</a>
+      <a class="sport" href="../nba/index.html">NBA</a>
+      <a class="sport" href="../nfl/index.html">NFL</a>
+    </div>
+  </div>
+  <div class="subnav" aria-label="NHL sections"><div class="subin"><a class="subtab on" href="index.html" aria-current="page">Tonight</a><a class="subtab" href="../index.html">Games</a><a class="subtab" href="../players.html">Players</a><a class="subtab" href="index.html#record">Track record</a><a class="subtab" href="methods.html">How it works</a></div></div>
+</nav>
+
+<main class="wrap plist">
+  <header class="phero">
+    <div class="eyebrow">NHL · Game predictor</div>
+    <h1 class="ptitle1" id="nhTitle">Tonight's games</h1>
+    <p class="lede" id="nhLede"></p>
+  </header>
+  <section class="card lockbox" id="lock"></section>
+  <nav class="hstrip" id="nhStrip" aria-label="Days"></nav>
+  <div class="nbgrid" id="nhGames"></div>
+
+  <section class="card rsec" id="record">
+    <div class="chead"><span class="ctitle">Track record</span><span class="csub" id="recSub"></span></div>
+    <div class="mstats prstats" id="recStats"></div>
+    <div class="prlist" id="recList"></div>
+    <div id="lockRec"></div>
+  </section>
+
+  <section class="card rsec">
+    <div class="chead"><span class="ctitle">Backtest: two seasons it never saw</span><span class="csub"><a href="methods.html#test" style="color:var(--dim)">How it was tested</a></span></div>
+    <div class="mstats prstats" id="btStats"></div>
+    <p class="foot" id="btFoot"></p>
+  </section>
+
+  <footer class="sitefoot">
+    <span>Data: the NHL's public game feed (play-by-play, box scores, schedule); probable goalies and game lines from ESPN. Not betting advice. <a href="methods.html">How it works</a></span>
+    <span>Built by Joseph Mossey</span>
+  </footer>
+</main>
+
+<script src="data/model.js"></script>
+<script src="data/today.js"></script>
+<script src="data/record.js"></script>
+<script src="data/history/index.js"></script>
+<script src="../nba/history.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

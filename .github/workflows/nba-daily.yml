@@ -1,4 +1,4 @@
-name: NBA daily picks (and NFL weekly)
+name: NBA and NHL daily picks (and NFL weekly)
 
 # Every morning: pull last night's results from ESPN, re-rate every team, simulate today's games,
 # grade finished picks, and commit the NBA data files. Picks for games that have started are never changed.
@@ -37,7 +37,7 @@ jobs:
         with:
           python-version: "3.12"
       - if: steps.done.outputs.skip != '1'
-        run: pip install numpy pandas requests scikit-learn pyarrow
+        run: pip install numpy pandas requests scikit-learn scipy pyarrow
       - name: Reuse ESPN box scores from earlier runs
         if: steps.done.outputs.skip != '1'
         uses: actions/cache@v4
@@ -49,6 +49,18 @@ jobs:
         run: python scripts/nba_daily.py
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}     # player props; without it only game lines are used
+      - name: Reuse NHL games from earlier runs
+        if: steps.done.outputs.skip != '1'
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../raw/nhl/games
+          key: nhl-${{ github.run_id }}
+          restore-keys: nhl-
+      - if: steps.done.outputs.skip != '1'
+        continue-on-error: true      # an NHL problem never blocks the NBA and NFL picks
+        run: python scripts/nhl_daily.py
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
       - if: steps.done.outputs.skip != '1'
         run: python scripts/nfl_weekly.py
         env:
@@ -58,5 +70,5 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add nba/data/today.js nba/data/record.js nba/data/picks.json nba/data/locks.json nba/data/history nfl/data/week.js nfl/data/picks.json nfl/data/locks.json nfl/data/history
-          git diff --cached --quiet || (git commit -m "NBA picks $(date -u +%F)" && git pull --rebase && git push)
+          git add nba/data/today.js nba/data/record.js nba/data/picks.json nba/data/locks.json nba/data/history nfl/data/week.js nfl/data/picks.json nfl/data/locks.json nfl/data/history nhl/data
+          git diff --cached --quiet || (git commit -m "Daily picks $(date -u +%F)" && git pull --rebase && git push)

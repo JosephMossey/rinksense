@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the NHL predictor works · RINKSENSE</title>
+<meta name="description" content="How RINKSENSE predicts NHL games and skater props: expected goals, goalies, special teams, schedule, and how it was tested.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../report.css">
+<link rel="stylesheet" href="../mlb/mlb.css">
+<link rel="stylesheet" href="../nba/nba.css">
+</head>
+<body>
+<nav class="sitenav">
+  <div class="navin">
+    <a class="brand" href="../index.html">RINKSENSE</a>
+    <div class="sports">
+      <a class="sport on" href="../index.html" aria-current="page">NHL</a>
+      <a class="sport" href="../mlb/index.html">MLB</a>
+      <a class="sport" href="../nba/index.html">NBA</a>
+      <a class="sport" href="../nfl/index.html">NFL</a>
+    </div>
+  </div>
+  <div class="subnav" aria-label="NHL sections"><div class="subin"><a class="subtab" href="index.html">Tonight</a><a class="subtab" href="../index.html">Games</a><a class="subtab" href="../players.html">Players</a><a class="subtab" href="index.html#record">Track record</a><a class="subtab on" href="methods.html" aria-current="page">How it works</a></div></div>
+</nav>
+
+<main class="wrap methods">
+  <a class="back" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Tonight's games</a>
+  <h1>How it works</h1>
+  <p class="lede">A goal-by-goal model of every NHL game: how many good chances each team should create at 5-on-5 and on the power play, who is in net, and how the schedule has treated both teams. This page covers what goes in, how it was tested, and what it can't see. (The tracking replays have their own page: <a href="../methods.html">How the replays work</a>.)</p>
+
+  <section class="card msec" id="data">
+    <span class="tag">Source</span>
+    <h2>The data</h2>
+    <p>Every regular-season game from 2022-23 on, from the NHL's public game feed: each shot attempt with its location, type, shooter, goalie and the manpower on the ice, every penalty, the time spent at each manpower state, and every skater's and goalie's box score. This season's games are pulled each morning. ESPN supplies the probable starting goalies and DraftKings' game lines; The Odds API supplies player shot props.</p>
+  </section>
+
+  <section class="card msec" id="xg">
+    <span class="tag">Model</span>
+    <h2>Expected goals (xG)</h2>
+    <p>Every unblocked shot gets a chance of being a goal from its distance, angle, shot type, whether it was a rebound (a shot by the same team within 3 seconds), and whether the shooting team was on a power play or short-handed. The model is a logistic regression fit on 2022-23 and 2023-24 shots, then checked on 2024-25 and 2025-26 shots it never saw.</p>
+    <div class="mstats prstats" id="xgStats"></div>
+    <p class="foot">Empty-net shots are left out of xG and handled separately (see Overtime and empty nets). The NHL feed has no passes or rush flags, so pre-shot movement isn't in it; that's the main reason public xG models top out around this accuracy.</p>
+  </section>
+
+  <section class="card msec" id="game">
+    <span class="tag">Model</span>
+    <h2>Building one game</h2>
+    <ul>
+      <li><b>5-on-5:</b> each team's xG created and allowed per 60 minutes of even-strength play. The home attack meets the away defense against the league rate (and the other way round), over the expected even-strength minutes.</li>
+      <li><b>Special teams:</b> power-play minutes come from how often each team draws penalties and how often the other takes them. Over those minutes, one team's power-play xG rate meets the other's penalty-kill rate.</li>
+      <li><b>Finishing:</b> each team's goals per xG, pulled hard toward league average (finishing streaks mostly don't last).</li>
+      <li><b>Goalies:</b> tonight's starter's goals allowed per xG faced, pulled toward league average. ESPN's probable starter when it lists one; otherwise our guess: the goalie with the most of the team's last 10 starts, skipping him if he started last night.</li>
+      <li><b>Schedule:</b> home ice, back-to-backs, 3+ days of rest, and time zones crossed since the last game, for both teams. Their sizes come from a Poisson model fit on 2023-24 (below).</li>
+      <li><b>Weighting:</b> recent games count a little more than older ones, and last season carries over at reduced weight, so early-season numbers aren't all noise.</li>
+    </ul>
+    <div class="mstats prstats" id="schedStats"></div>
+    <p class="foot" id="schedNote">Goalie back-to-backs were tested too: starters almost never play both nights (about 2% of starts), too few to measure, so it was left out. Tired goalies still show up through who starts.</p>
+  </section>
+
+  <section class="card msec" id="ot">
+    <span class="tag">Model</span>
+    <h2>Every final score: overtime and empty nets</h2>
+    <p>Regulation goals for each team follow a Poisson distribution with the rate above, which gives the chance of every regulation score. Then:</p>
+    <ul>
+      <li><b>Empty nets:</b> when a team leads late, the trailing team pulls its goalie. How often the leader adds empty-net goals depends on the lead, measured on 2023-24.</li>
+      <li><b>Overtime:</b> a tie goes to 3-on-3. The share of overtimes settled before a shootout, and the home team's shootout record, come from 2023-24; in overtime the better-scoring team is favored in proportion to its scoring rate.</li>
+      <li><b>Ties:</b> two independent Poisson counts produce too few ties (real games stay close more often than that), which made overtime too rare and the puck line too generous. Regulation ties get a boost, sized so 2023-24 had the right number of overtime games.</li>
+      <li><b>Final score:</b> the overtime or shootout winner gets one more goal, the way sportsbooks grade totals and puck lines.</li>
+    </ul>
+    <p>From that full table of final scores come the win chance, the puck line (winning by 2+), the overtime chance and the total. Locks are priced by drawing 10,000 games from the same table.</p>
+    <div class="mstats prstats" id="otStats"></div>
+  </section>
+
+  <section class="card msec" id="why">
+    <span class="tag">Explain</span>
+    <h2>"What moves it"</h2>
+    <p>Each chip switches one piece to league average (5-on-5 play, special teams, goalies, finishing, home ice, rest and travel) and shows how much the win chance moves, toward the team it helps. The chips don't have to add up exactly, because the pieces interact.</p>
+  </section>
+
+  <section class="card msec" id="players">
+    <span class="tag">Model</span>
+    <h2>Skaters: shots, goals and points</h2>
+    <ul>
+      <li><b>Ice time:</b> his average over his last 10 games, padded toward his position's average when he has few games.</li>
+      <li><b>Shots on goal:</b> his shots per minute (padded toward his position) x ice time x <b>what tonight's opponent allows to his position</b>: shots per minute given up to centers, left wings, right wings and defensemen, compared with an average team.</li>
+      <li><b>Goals:</b> expected shots x his shooting percentage (padded heavily toward his position, since shooting luck runs hot and cold) x the opposing starter's goals allowed per xG.</li>
+      <li><b>Points:</b> his points per minute x ice time x what the opponent allows to his position x how many goals the game model expects his team to score tonight, compared with an average team.</li>
+      <li><b>Chances:</b> shots follow a negative binomial (shot counts vary more than a Poisson); goals and points are Poisson. Each total is scaled so the 2023-24 projections matched reality on average.</li>
+      <li><b>Lineups</b> are each team's last game, so a late scratch or call-up isn't known until the next run.</li>
+    </ul>
+    <div class="mstats prstats" id="plStats"></div>
+    <p class="foot" id="plNote"></p>
+  </section>
+
+  <section class="card msec" id="locks">
+    <span class="tag">Picks</span>
+    <h2>Locks</h2>
+    <ul>
+      <li><b>Game lock:</b> the moneyline, puck line or total where our chance beats DraftKings' (its margin removed) by the most.</li>
+      <li><b>Player lock:</b> the shots-on-goal prop with the biggest edge. "We say" is pulled halfway toward the book's number, because single-player projections are noisy. To save odds-API credits, props are pulled for up to 4 games a day.</li>
+      <li><b>Sanity limits:</b> edges over 25 points are skipped (almost always a stale line or a name mix-up), and so are prices longer than ±250.</li>
+      <li><b>Season-average check:</b> no player pick that bets against the player's own average this season by more than 20%, once he has 5+ games.</li>
+      <li>Picks can change until puck drop, then they're locked and graded from the final box score. Just for fun, not betting advice.</li>
+    </ul>
+  </section>
+
+  <section class="card msec" id="test">
+    <span class="tag">Test</span>
+    <h2>How it was tested</h2>
+    <p>Every setting (how fast old games fade, how much last season carries over, how hard each rate is padded toward league average) was chosen on 2023-24 only. Then every 2024-25 and 2025-26 regular-season game was predicted once, the same way the live version runs: only games from earlier dates, never anything from later.</p>
+    <div class="mstats prstats" id="testStats"></div>
+    <table class="bxt" id="calib"></table>
+    <p class="foot">Brier score: the average squared gap between our win chance and what happened (1 or 0); lower is better, a coin flip scores 0.250. Hockey has a lot of luck in it: even the best public models land near 0.24 and call about 58-60% of games right.</p>
+  </section>
+
+  <section class="card msec" id="limits">
+    <span class="tag">Limits</span>
+    <h2>What it can't see</h2>
+    <ul>
+      <li>Injuries and line changes, except through who played the last game.</li>
+      <li>Goalie announcements made after the morning run.</li>
+      <li>Pre-shot movement (passes, rushes, screens), which the public feed doesn't record.</li>
+      <li>Score effects within a game (teams trailing push harder), beyond empty nets.</li>
+    </ul>
+  </section>
+
+  <footer class="sitefoot">
+    <span>Data: the NHL's public game feed; probable goalies and game lines from ESPN; player props from The Odds API. Not betting advice.</span>
+    <span>Built by Joseph Mossey</span>
+  </footer>
+</main>
+
+<script src="data/model.js"></script>
+<script>
+(() => {
+  const V = window.RS_NHL_MODEL; if (!V) return;
+  const st = (v, l, s) => `<div class="mstat"><div class="gl">${l}</div><div class="kv">${v}</div><small>${s}</small></div>`;
+  const pc = (b) => `${b >= 0 ? '+' : '−'}${Math.abs((Math.exp(b) - 1) * 100).toFixed(1)}%`;
+  const X = V.xg_test;
+  document.getElementById('xgStats').innerHTML = st(X.auc.toFixed(3), 'AUC, unseen shots', '0.5 = guessing, 1.0 = perfect') +
+    st(`${Math.round(X.xg).toLocaleString('en-US')}`, 'Expected goals', `vs ${X.goals.toLocaleString('en-US')} real goals`) + st(X.n.toLocaleString('en-US'), 'Shots checked', '2024-25 and 2025-26');
+  const S = V.sched;
+  document.getElementById('schedStats').innerHTML = st(pc(S.home), 'Home ice', 'goals scored') + st(pc(S.b2b), 'Back-to-back', 'own goals, 2nd night') +
+    st(pc(S.opp_b2b), 'Opponent on a back-to-back', 'own goals') + st(pc(S.rest2), '3+ days of rest', 'own goals') + st(pc(S.tz), 'Per time zone crossed', 'own goals');
+  const E = V.extras, en1 = E.en['1'] || E.en[1];
+  document.getElementById('otStats').innerHTML = st(`${Math.round((1 - en1[0]) * 100)}%`, 'Empty-net goal', 'when the leader is up 1 late in regulation') +
+    st(`${Math.round(E.ot_decided * 100)}%`, 'Overtimes settled', 'before a shootout') + st(`${Math.round(E.so_home * 100)}%`, 'Home shootout wins', '2023-24') + st(`×${E.tie.toFixed(2)}`, 'Tie boost', 'regulation ties, fit on 2023-24');
+  const T = V.test, k = Object.keys(T);
+  document.getElementById('testStats').innerHTML = k.map((s) => st(T[s].brier.toFixed(3), `Brier, ${s}-${String(+s + 1).slice(2)}`, `vs ${T[s].brier_home.toFixed(3)} picking home · ${(T[s].right * 100).toFixed(1)}% right`)).join('') +
+    k.map((s) => st(`${T[s].total_bias >= 0 ? '+' : '−'}${Math.abs(T[s].total_bias).toFixed(2)}`, `Total goals bias, ${s}-${String(+s + 1).slice(2)}`, `typical miss ${T[s].total_mae.toFixed(2)} goals`)).join('') +
+    (T[k[0]].puck_line ? k.map((s) => st(`${Math.round(T[s].puck_line[0] * 100)}% / ${Math.round(T[s].puck_line[1] * 100)}%`, `Favorite −1.5, ${s}-${String(+s + 1).slice(2)}`, 'we said / it happened')).join('') +
+      k.map((s) => st(`${Math.round(T[s].ot[0] * 100)}% / ${Math.round(T[s].ot[1] * 100)}%`, `Overtime, ${s}-${String(+s + 1).slice(2)}`, 'we said / it happened')).join('') : '');
+  const cal = T[k[k.length - 1]].calib;
+  document.getElementById('calib').innerHTML = `<thead><tr><th>We said (home wins)</th><th>Home won</th><th>Games</th></tr></thead><tbody>${cal.map(([p, y, n]) => `<tr><td>${Math.round(p * 100)}%</td><td>${Math.round(y * 100)}%</td><td>${n}</td></tr>`).join('')}</tbody>`;
+  const PL = V.players;
+  if (PL) {
+    const s = k[k.length - 1], p = PL[s];
+    document.getElementById('plStats').innerHTML = st(`${p.sog.mae.toFixed(2)}`, 'Shots: typical miss', `vs ${p.sog.mae_naive.toFixed(2)} using his own average`) +
+      st(p.sog_o25.brier.toFixed(3), 'Over 2.5 shots, Brier', `vs ${p.sog_o25.brier_naive.toFixed(3)} his own average`) +
+      st(p.goal1.brier.toFixed(3), 'Scores a goal, Brier', `vs ${p.goal1.brier_naive.toFixed(3)} his own average`) +
+      st(p.point1.brier.toFixed(3), 'Gets a point, Brier', `vs ${p.point1.brier_naive.toFixed(3)} his own average`);
+    document.getElementById('plNote').textContent = `Checked on every ${s}-${String(+s + 1).slice(2)} skater-game where the player had 5+ earlier games (${p.n.toLocaleString('en-US')} of them), settings chosen on 2023-24. "His own average" is his per-game average up to that night. The gains are small but showed up in both test seasons; on raw points per game the two are a tie (typical miss ${p.pts.mae.toFixed(2)} vs ${p.pts.mae_naive.toFixed(2)}).`;
+  }
+})();
+</script>
+</body>
+</html>
