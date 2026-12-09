@@ -89,6 +89,7 @@
       <li><b>Game lock:</b> spreads, totals and moneylines from ESPN's free feed. Totals use the team simulator, whose scoring level was tested (about 114 points a team, against 115 in real games). The margin is moved to the combined model's.</li>
       <li><b>Player lock:</b> points and rebounds props from The Odds API, for players projected for 20+ minutes (injury bumps count). Each prop is priced from that player's 10,000 simulated lines, with a per-stat correction measured on 2024-25. The raw player simulation scored a little high.</li>
       <li><b>Sanity limits:</b> "edges" over 25%, or prices longer than ±250, are skipped. Those almost always mean a stale line or a name mismatch, not real value.</li>
+      <li><b>Season-average check:</b> no player pick that bets against the player's own scoring this season by more than 20% (for example an under when we project him 20% below his season average), once he has 5+ games. The model mixes league-average numbers into every player's rates, which can drag down rookies and breakout players who have no last season to lean on. Those gaps look like edges but aren't.</li>
       <li><b>Record:</b> each lock can change until its game tips off, then it's frozen and graded the next morning at 1 unit per bet. Player props are voided if he doesn't play, as the books do.</li>
     </ul>
     <p class="limit">Honest caveat: past betting lines aren't free, so none of this was tested against the books before launch. The record starts on launch day, and markets are hard to beat.</p>
