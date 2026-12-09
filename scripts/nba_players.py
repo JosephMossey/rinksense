@@ -28,8 +28,9 @@ HERE = Path(__file__).resolve().parents[1]
 RAW = HERE.parent / "raw" / "nba"
 OUT = HERE / "nba" / "data"
 STATS = ["min", "fga2", "fgm2", "fga3", "fgm3", "fta", "ftm", "tov", "oreb", "dreb", "ast", "pts"]
-# league average mixed into each player rate, in attempts (set once, not tuned)
-K = {"to": 120, "ft": 150, "s3": 100, "p2": 150, "p3": 250, "ftp": 100, "use": 300, "orb": 300, "drb": 300, "ast": 300}
+# league average mixed into each player rate, in attempts (set once; "use" lowered 300 -> 75 after a
+# 2024-25 check showed it dragged high scorers and rookies down, confirmed on 2025-26)
+K = {"to": 120, "ft": 150, "s3": 100, "p2": 150, "p3": 250, "ftp": 100, "use": 75, "orb": 300, "drb": 300, "ast": 300}
 NSIM = 10000
 
 
