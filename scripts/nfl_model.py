@@ -223,11 +223,29 @@ def main():
     ats = {"n": int((~push).sum()), "win": round(float(win[~push].mean()), 4)}
     big = np.abs(pred - line) >= 3
     ats_big = {"n": int((~push & big).sum()), "win": round(float(win[~push & big].mean()), 4) if (~push & big).any() else None}
+    # wind: real totals fall short of ours in windy outdoor games. Shape chosen on 2021-23 only (points per mph above a threshold).
+    best_w = None
+    for thr in range(0, 19, 2):
+        x = np.maximum(tr.wind - thr, 0).values
+        yv = ((tr.tot - tr.t_mean) - (tr.tot - tr.t_mean).mean()).values
+        b = float((x * yv).sum() / max((x * x).sum(), 1e-9))
+        sse = float(((yv - b * x) ** 2).sum())
+        if best_w is None or sse < best_w[0]:
+            best_w = (sse, thr, b)
+    _, wthr, wb = best_w
+    xt = np.maximum(te.wind - wthr, 0)
+    rt = (te.tot - te.t_mean) - (te.tot - te.t_mean).mean()
+    windy = te.wind >= 15
+    gap = te.t_mean - te.total_line
+    wind = {"thr": wthr, "b": round(wb, 4), "test_mae": [round(float(rt.abs().mean()), 3), round(float((rt - wb * xt).abs().mean()), 3)],
+            "test_windy_miss": [round(float(rt[windy].mean()), 2), round(float((rt - wb * xt)[windy].mean()), 2)], "test_windy_n": int(windy.sum()),
+            "test_windy_vs_line": [round(float(gap[windy].mean() - gap.mean()), 2), round(float((gap + wb * xt)[windy].mean() - (gap + wb * xt).mean()), 2)]}
+    print("wind:", wind)
     totals = {"sim_minus_real": round(float((te.t_mean - te.tot).mean()), 2), "sim_minus_line": round(float((te.t_mean - te.total_line).mean()), 2)}
     out = {"chosen": {"rho": rho, "K": K, "home_pts": round(home_pts, 2), "h": h}, "keep": keep, "ablation": abl,
            "stack": {"b0": float(m.intercept_[0]), "coef": [float(c) for c in m.coef_[0]]},
            "test": sc(p), "market": sc(pm, okv), "ours_on_market_games": sc(p, okv), "vs_market": [round(float(dd[okv].mean()), 4)] + [round(float(v), 4) for v in np.percentile(bs, [2.5, 97.5])],
-           "home_only": sc(np.full(len(y), float(tr.y.mean()))), "ats": ats, "ats_3plus": ats_big, "totals": totals,
+           "home_only": sc(np.full(len(y), float(tr.y.mean()))), "wind": wind, "ats": ats, "ats_3plus": ats_big, "totals": totals,
            "margin_rmse": round(float(((te.margin - te.m_mean) ** 2).mean() ** .5), 2), "margin_sd_sim": round(float(te.m_sd.mean()), 2),
            "margin_sd_real_resid": round(float((te.margin - te.m_mean).std()), 2)}
     print(json.dumps(out, indent=1))

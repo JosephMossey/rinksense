@@ -19,7 +19,9 @@
     const line = (t) => `${esc(t)}'s offense against this defense: ${Math.round(dr[t].td * 100)}% of drives end in a touchdown and ${Math.round(dr[t].fg * 100)}% in a field goal (${Math.round(dr[t].to * 100)}% in a turnover), over about ${g.pace} drives.`;
     const qb = `Quarterbacks: ${esc(g.qb[a] || '?')} for ${esc(a)} and ${esc(g.qb[h] || '?')} for ${esc(h)}.${Math.abs(g.qb_adj) >= 0.5 ? ` Compared with how each team has passed so far, that's worth ${Math.abs(g.qb_adj).toFixed(1)} points to ${esc(g.qb_adj > 0 ? h : a)}.` : ' Both are their team\'s usual passers, so no adjustment.'}`;
     const outs = Object.entries(g.injuries || {}).map(([t, v]) => { const k = v.filter((i) => i.status === 'Out' && ['QB', 'RB', 'WR', 'TE'].includes(i.pos)); return k.length ? `${esc(t)} without ${k.map((i) => `${esc(i.name)} (${i.pos})`).join(', ')}` : ''; }).filter(Boolean);
-    const wx = g.weather && g.weather.temp != null ? `Forecast ${g.weather.temp}°F, gusts ${g.weather.gust ?? '?'} mph. Weather is shown but not in the model.` : '';
+    const W = g.weather || {};
+    const wind = W.roof && W.roof !== 'outdoors' && W.roof !== 'open' ? 'Indoors, so no wind.' : W.wind != null ? `Wind at kickoff about ${W.wind} mph${Math.abs(W.adj || 0) >= 0.5 ? `, which takes ${Math.abs(W.adj).toFixed(1)} points off the expected total` : ', too light to matter'}.` : '';
+    const wx = W.temp != null || wind ? `${W.temp != null ? `Forecast ${W.temp}°F${W.gust != null ? `, gusts ${W.gust} mph` : ''}. ` : ''}${wind} Wind changes the total only, not who wins; temperature and rain aren't used.` : '';
     return `<div class="whybox"><div class="whyrow"><p>${line(h)}</p><p>${line(a)}</p></div><div class="whyrow"><p>${qb}</p></div>
       ${outs.length ? `<div class="whyrow"><p>Skill players out: ${outs.join('; ')}. Their yards are shared out to teammates in the box score.</p></div>` : ''}
       <div class="whyrow"><p>Home field is worth about ${V ? V.chosen.home_pts.toFixed(1) : '2'} points (2021-23). ${wx}</p></div></div>`;

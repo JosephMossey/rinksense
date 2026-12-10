@@ -93,6 +93,34 @@ def summary(eid):
     return odds, inj, {"temp": w.get("temperature"), "gust": w.get("gust"), "precip": w.get("precipitation")}
 
 
+# home stadiums (lat, lon) for the kickoff wind forecast; domes and closed roofs get no wind, as in the history
+STADIUM = {"ARI": (33.528, -112.263), "ATL": (33.755, -84.401), "BAL": (39.278, -76.623), "BUF": (42.774, -78.787), "CAR": (35.226, -80.853),
+           "CHI": (41.862, -87.617), "CIN": (39.095, -84.516), "CLE": (41.506, -81.700), "DAL": (32.748, -97.093), "DEN": (39.744, -105.020),
+           "DET": (42.340, -83.046), "GB": (44.501, -88.062), "HOU": (29.685, -95.411), "IND": (39.760, -86.164), "JAX": (30.324, -81.637),
+           "KC": (39.049, -94.484), "LV": (36.091, -115.184), "LAC": (33.953, -118.339), "LA": (33.953, -118.339), "MIA": (25.958, -80.239),
+           "MIN": (44.974, -93.258), "NE": (42.091, -71.264), "NO": (29.951, -90.081), "NYG": (40.813, -74.074), "NYJ": (40.813, -74.074),
+           "PHI": (39.901, -75.168), "PIT": (40.447, -80.016), "SF": (37.403, -121.970), "SEA": (47.595, -122.332), "TB": (27.976, -82.503),
+           "TEN": (36.166, -86.771), "WAS": (38.908, -76.864)}
+
+
+def kickoff_wind(home, kick_iso, roof):
+    """Sustained wind (mph, 10 m) at kickoff from Open-Meteo's free forecast; 0 under a roof. None if unavailable."""
+    if roof not in ("outdoors", "open"):
+        return 0.0
+    if home not in STADIUM:
+        return None
+    k = datetime.fromisoformat(kick_iso.replace("Z", "+00:00")).astimezone(timezone.utc)
+    lat, lon = STADIUM[home]
+    try:
+        d = S.get("https://api.open-meteo.com/v1/forecast", params={"latitude": lat, "longitude": lon, "hourly": "wind_speed_10m", "wind_speed_unit": "mph",
+                                                                     "timezone": "UTC", "start_date": f"{k:%Y-%m-%d}", "end_date": f"{k:%Y-%m-%d}"}, timeout=30).json()
+        hrs, ws = d["hourly"]["time"], d["hourly"]["wind_speed_10m"]
+        i = min(range(len(hrs)), key=lambda j: abs(datetime.fromisoformat(hrs[j]).replace(tzinfo=timezone.utc) - k))
+        return float(ws[i]) if ws[i] is not None else None
+    except (requests.RequestException, KeyError, ValueError):
+        return None
+
+
 def starter(T, P26, team, inj):
     """Most recent starting QB, unless ESPN lists him Out: then the team's next QB by dropbacks this season."""
     x = T[(T.team == team) & (T.season == SEASON)].sort_values("date")
@@ -184,7 +212,7 @@ def main():
     SNAPS = pd.read_csv(NP.EXTRA / f"snap_counts_{SEASON}.csv", low_memory=False)
     M = json.loads((RAW / "model.json").read_text()) if (RAW / "model.json").exists() else json.loads((OUT / "model_params.json").read_text())
     QA = json.loads((RAW / "qb_adj.json").read_text()) if (RAW / "qb_adj.json").exists() else M["qb_adj"]
-    (OUT / "model_params.json").write_text(json.dumps({**{k: M[k] for k in ("chosen", "keep", "stack")}, "qb_adj": QA}))
+    (OUT / "model_params.json").write_text(json.dumps({**{k: M[k] for k in ("chosen", "keep", "stack", "wind") if k in M}, "qb_adj": QA}))
     T, P26, G = team_rows()
     R = NM.Ratings(T, SEASON, M["chosen"]["rho"], M["chosen"]["K"])
     for _, r in T[T.season == SEASON].iterrows():
@@ -249,6 +277,15 @@ def main():
             half = int(round(qadj / 2))
             H, A = H + half, A - (int(round(qadj)) - half)
             p_sim = float((H > A).mean() + 0.5 * (H == A).mean())
+            # wind at kickoff lowers scoring (fit on 2021-23, checked on 2024-25); it moves totals, not who wins
+            grow = G[G.espn.astype(str) == str(e["id"])]
+            roof = grow.roof.iloc[0] if len(grow) else None
+            wmph = kickoff_wind(h_, e["date"], roof)
+            W_ = M.get("wind") or {}
+            wadj = float(W_.get("b", 0.0) * max((wmph or 0.0) - W_.get("thr", 99), 0.0))
+            wx = {**(wx or {}), "wind": None if wmph is None else round(wmph), "roof": roof, "adj": round(wadj, 1)}
+            g["weather"] = wx
+            TOT = A + H + wadj
             feats = {"qb": R.qb_epa(qh[0]) - R.qb_epa(qa[0]), "rest": 0.0, "div": 0}
             z = st["b0"] + st["coef"][0] * NM.lg_(np.clip(p_sim, 1e-3, 1 - 1e-3)) + sum(cf * feats[k] for cf, k in zip(st["coef"][1:], M["keep"]))
             p = float(1 / (1 + np.exp(-z)))
@@ -256,13 +293,13 @@ def main():
             drive = lambda pp: {k: round(float(v), 3) for k, v in zip(NM.OUTC, pp)}
             g.update(p=round(p, 4), p_sim=round(p_sim, 4), qb={h_: qh[1], a_: qa[1]}, qb_adj=round(float(qadj), 1),
                      margin={"mean": round(float((H - A).mean()), 1), "sd": round(float((H - A).std()), 1), "q": [int(v) for v in q]},
-                     total=int(np.median(A + H)), pts=[round(float(A.mean()), 1), round(float(H.mean()), 1)], ot=round(float(ot.mean()), 4),
+                     total=int(round(float(np.median(TOT)))), pts=[round(float(A.mean() + wadj / 2), 1), round(float(H.mean() + wadj / 2), 1)], ot=round(float(ot.mean()), 4),
                      close=round(float((np.abs(H - A) <= 3).mean()), 3), drives={h_: drive(ph), a_: drive(pa)}, pace=round(pace, 1))
             if rebuild:
                 pass
             elif g["id"] not in picks or picks[g["id"]].get("state", "pre") == "pre":
                 picks[g["id"]] = {"week": week, "time": e["date"], "away": a_, "home": h_, "p": g["p"], "margin": g["margin"]["mean"], "made": now.strftime("%Y-%m-%dT%H:%MZ")}
-            for x in ([] if rebuild else LK.game_candidates(e["id"], a_, h_, odds, H - A, A + H, p)):
+            for x in ([] if rebuild else LK.game_candidates(e["id"], a_, h_, odds, H - A, TOT, p)):
                 x["raw"] = x["ours"]
                 x["ours"] = x["book"] + LK.SHRINK * (x["raw"] - x["book"])     # the market beat us in testing: meet it halfway
                 x["edge"] = x["ours"] - x["book"]

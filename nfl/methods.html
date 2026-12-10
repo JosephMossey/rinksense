@@ -33,7 +33,7 @@
   <p class="lede">A drive-by-drive simulator, each game played 10,000 times, tested on two seasons it never saw and checked against the closing betting lines.</p>
 
   <section class="card msec"><span class="tag">Source</span><h2>The data</h2>
-    <p>Every play since 2020 from nflverse (CC-BY-4.0), including this season, updated nightly. The schedule file adds each game's closing betting lines, starting quarterbacks, rest days and weather. This week's lines, injuries and forecast come from ESPN's public feed, and player props from The Odds API (DraftKings).</p></section>
+    <p>Every play since 2020 from nflverse (CC-BY-4.0), including this season, updated nightly. The schedule file adds each game's closing betting lines, starting quarterbacks, rest days and weather. This week's lines, injuries and forecast come from ESPN's public feed, kickoff wind from Open-Meteo, and player props from The Odds API (DraftKings).</p></section>
 
   <section class="card msec"><span class="tag">Model</span><h2>The simulator</h2>
     <p>Every drive ends one of six ways: touchdown, field goal, nothing (punt, downs, missed kick, end of half), turnover, a defensive touchdown, or a safety. A team's chance of each comes from its offense against the other team's defense, relative to league average. Both teams get about the same number of drives, set by their usual pace. Touchdowns add an extra point 94% of the time, and ties get a short overtime.</p>
@@ -41,6 +41,7 @@
       <li><b>Team rates</b> are last season's, pulled halfway toward league average, mixed with this season's earlier games. Last season counts as about 80 drives' worth.</li>
       <li><b>Home field</b> is worth about <span id="hf">2</span> points (2021-23).</li>
       <li><b>Starting quarterback:</b> each QB's passing value (EPA per dropback, pulled toward average until he has about 150 dropbacks) is compared with his team's passing so far. The win chance uses it, and so does the margin, at about 14 points per unit of EPA per dropback, measured on 2021-23. It made totals worse on 2024-25, so totals don't use it.</li>
+      <li><b>Wind:</b> in outdoor games, each mph of sustained wind at kickoff above <span id="wthr">6</span> takes about <span id="wb">0.35</span> points off the expected total (chosen on 2021-23). On 2024-25, in games with 15+ mph wind, our totals had come in <span id="wbefore">4.4</span> points too high; with wind it's <span id="wafter">0.6</span>. Live wind is Open-Meteo's forecast for the stadium at kickoff; domes and closed roofs count as no wind. It moves totals only: wind didn't change who won, and the betting lines already account for it. Temperature was tested too and wasn't consistent from one season to the next, so it's left out. Player props don't use wind yet.</li>
       <li><b>Kept or dropped</b> by a walk-forward check inside 2021-23: <span id="abl"></span>.</li>
     </ul></section>
 
@@ -54,7 +55,7 @@
 
   <section class="card msec"><span class="tag">Honesty</span><h2>What it can't see</h2>
     <ul class="limit">
-      <li>Weather (shown, not used), play-calling, coaching changes, and injuries to linemen and defenders. The win chances use the starting QB, but not other injuries.</li>
+      <li>Temperature and rain, play-calling, coaching changes, and injuries to linemen and defenders. The win chances use the starting QB, but not other injuries.</li>
       <li>Late news after the morning run.</li>
       <li>Only about 270 games a season, so every number here is noisier than in the NBA.</li>
     </ul></section>
@@ -67,6 +68,10 @@
   const V = window.RS_NFL_MODEL; if (!V) return;
   const st = (v, l, s) => `<div class="mstat"><div class="gl">${l}</div><div class="kv">${v}</div><small>${s}</small></div>`;
   document.getElementById('hf').textContent = V.chosen.home_pts.toFixed(1);
+  if (V.wind) {
+    document.getElementById('wthr').textContent = V.wind.thr; document.getElementById('wb').textContent = Math.abs(V.wind.b).toFixed(2);
+    document.getElementById('wbefore').textContent = Math.abs(V.wind.test_windy_miss[0]).toFixed(1); document.getElementById('wafter').textContent = Math.abs(V.wind.test_windy_miss[1]).toFixed(1);
+  }
   document.getElementById('abl').textContent = Object.entries(V.ablation).map(([k, v]) => `${{ qb: 'starting QB', rest: 'rest days', div: 'division game' }[k]} ${v.kept ? 'kept' : 'dropped'}`).join(', ');
   document.getElementById('t2').innerHTML = st(V.test.brier.toFixed(3), 'Our Brier, 2024-25', `${(V.test.acc * 100).toFixed(1)}% right, ${V.test.n} games`) +
     st(V.market.brier.toFixed(3), 'Closing lines', `${(V.market.acc * 100).toFixed(1)}% right`) + st(V.home_only.brier.toFixed(3), 'Always home', '') +
