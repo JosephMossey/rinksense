@@ -167,12 +167,9 @@ def on_sunday(c):
 
 
 def player_slate(cur, runners, cands, state, now):
-    """Player lock of the week + runners-up.
-
-    Props are only pulled for games within 36 hours (odds credits), so early in the week only the
-    Thursday game has lines. Each pick freezes at its own game's kickoff; everything else keeps updating
-    as later games' lines come in, so Sunday props get a look. Thursday picks can stay if they are truly
-    the best, but once any Sunday prop qualifies, at least one is always in the lock or the shown runners."""
+    """One player lock + runners-up. Two of these run each week: prime time (Thursday, Saturday, Monday)
+    and Sunday. Props are only pulled for games within 36 hours (odds credits), so Sunday's lock appears
+    on Saturday. Each pick freezes at its own game's kickoff; everything else keeps updating."""
     started = lambda c: state.get(c["gid"], "post") != "pre"
     key = lambda c: (c["gid"], c["pick"])
     made = now.strftime("%Y-%m-%dT%H:%MZ")
@@ -186,19 +183,10 @@ def player_slate(cur, runners, cands, state, now):
     used |= {key(r) for r in keep}
     out = keep + [c for c in fresh if key(c) not in used]
     out.sort(key=lambda c: -c["edge"])
-    out = out[:SHOWN_RUNNERS + 1]
-    shown = ([lock] if lock else []) + out[:SHOWN_RUNNERS]
-    if not any(on_sunday(c) for c in shown):
-        sun = [c for c in LK.best([c for c in cands if on_sunday(c)]) if key(c) not in used]
-        if sun:
-            # the best Sunday prop takes the place of the weakest runner-up that hasn't started yet
-            slot = next((i for i in range(min(len(out), SHOWN_RUNNERS) - 1, -1, -1) if not started(out[i])), None)
-            if slot is None or len(out) < SHOWN_RUNNERS:
-                out.insert(min(len(out), SHOWN_RUNNERS - 1), sun[0])
-            else:
-                out[slot] = sun[0]
-            out = out[:SHOWN_RUNNERS + 1]
-    return lock, out
+    return lock, out[:SHOWN_RUNNERS + 1]
+
+
+PLAYER_KINDS = ("player", "player_sun")           # prime-time player lock, Sunday player lock
 
 
 def main():
@@ -374,9 +362,14 @@ def main():
     for kind, cands in (("game", game_c), ("player", prop_c)):
         cur = wk.get(kind)
         if kind == "player":
-            wk["player"], wk["player_runners"] = player_slate(cur, wk.get("player_runners", []), cands, state, now)
-            if wk["player"] is None:
-                wk.pop("player")
+            for pk, sun in (("player", False), ("player_sun", True)):
+                cur_ = wk.get(pk)
+                if pk == "player" and cur_ is not None and on_sunday(cur_) and state.get(cur_["gid"], "post") == "pre":
+                    cur_ = None                                   # a Sunday prop picked before the split moves to the Sunday lock
+                cc = [c for c in cands if on_sunday(c) == sun]
+                wk[pk], wk[pk + "_runners"] = player_slate(cur_, [r for r in wk.get(pk + "_runners", []) if on_sunday(r) == sun], cc, state, now)
+                if wk[pk] is None:
+                    wk.pop(pk)
             continue
         if cur is None or state.get(cur["gid"], "post") == "pre":
             top = LK.best(cands)
@@ -389,8 +382,10 @@ def main():
             fin = picks.get(lk["gid"], {}).get("final")
             if fin:
                 lk["result"] = LK.grade_game(lk, fin, lk["home"], lk["away"]); lk["units"] = round(LK.units(lk["result"], lk["price"]), 3)
-        lk = v.get("player")
-        if lk and "result" not in lk:
+        for pk in PLAYER_KINDS:
+            lk = v.get(pk)
+            if not lk or "result" in lk:
+                continue
             # ESPN's final box score first (ready right after the game); nflverse as a fallback
             fin = next((f["games"][lk["gid"]].get("fin") for f in [HS.file(k) for k in HS.index] if lk["gid"] in f["games"]), None)
             if fin:
@@ -411,14 +406,14 @@ def main():
                     lk["actual"] = float(m.yds.iloc[0])
                 lk["units"] = round(LK.units(lk["result"], lk["price"]), 3)
     locks_path.write_text(json.dumps(locks, indent=1))
-    rec = {k: {"w": 0, "l": 0, "p": 0, "units": 0.0} for k in ("game", "player")}
+    rec = {k: {"w": 0, "l": 0, "p": 0, "units": 0.0} for k in ("game",) + PLAYER_KINDS}
     for v in locks.values():
-        for k in ("game", "player"):
+        for k in ("game",) + PLAYER_KINDS:
             lk = v.get(k)
             if lk and lk.get("result") in ("win", "loss", "push"):
                 rec[k][{"win": "w", "loss": "l", "push": "p"}[lk["result"]]] += 1; rec[k]["units"] = round(rec[k]["units"] + lk["units"], 2)
     graded = [p_ for p_ in picks.values() if p_.get("right") is not None]
-    hist = [{"week": w, **{k: v.get(k) for k in ("game", "player")}} for w, v in sorted(locks.items(), key=lambda kv: -int(kv[0])) if w != str(week)][:30]
+    hist = [{"week": w, **{k: v.get(k) for k in ("game",) + PLAYER_KINDS}} for w, v in sorted(locks.items(), key=lambda kv: -int(kv[0])) if w != str(week)][:30]
     out = {"week": week, "hkey": hkey, "hlabel": hlabel, "made": now.strftime("%Y-%m-%dT%H:%MZ"), "games": games, "locks": {"week": wk, "record": rec, "log": log, "history": hist},
            "summary": {"n": len(graded), "right": int(sum(p_["right"] for p_ in graded))}, "season_games": int(T[T.season == SEASON].game_id.nunique())}
     (OUT / "week.js").write_text("window.RS_NFL_WEEK=" + json.dumps(out, separators=(",", ":"), default=float) + ";\n", encoding="utf-8")

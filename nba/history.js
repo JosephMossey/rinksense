@@ -89,7 +89,8 @@ window.RSHist = (() => {
   function locks(el, rec, hist, label) {
     const tile = (l, v, s, cls = '') => `<div class="mstat"><div class="gl">${l}</div><div class="kv ${cls}">${v}</div><small>${s}</small></div>`;
     const wl = (R) => `${R.w}-${R.l}${R.p ? `-${R.p}` : ''}`;
-    const u = (rec.game.units || 0) + (rec.player.units || 0);
+    const KINDS = [['game', 'Game'], ['player', rec.player_sun ? 'Thu/Mon player' : 'Player'], ['player_sun', 'Sunday player']].filter(([k]) => rec[k]);
+    const u = KINDS.reduce((s_, [k]) => s_ + (rec[k].units || 0), 0);
     const odds = (p) => (p > 0 ? `+${p}` : `${p}`);
     const res = (lk) => {
       if (lk.result === 'win') return mark(1);
@@ -97,12 +98,12 @@ window.RSHist = (() => {
       return `<span class="hpend">${lk.result ? esc(lk.result[0].toUpperCase() + lk.result.slice(1)) : 'Pending'}</span>`;
     };
     const rows = [];
-    (hist || []).forEach((d) => ['game', 'player'].forEach((k) => {
+    (hist || []).forEach((d) => KINDS.map(([k_]) => k_).forEach((k) => {
       const lk = d[k]; if (!lk) return;
       const un = lk.units != null && lk.result ? `${lk.units >= 0 ? '+' : '−'}${Math.abs(lk.units).toFixed(2)}u` : '';
-      rows.push(`<div class="lrow"><span class="lwhen">${esc(label(d))}<small>${k === 'game' ? 'Game' : 'Player'}</small></span><span class="lpick">${esc(lk.pick)}<small>${esc(lk.away)} @ ${esc(lk.home)}${lk.actual != null ? ` · finished with ${lk.actual}` : ''}</small></span><span class="lpr">${odds(lk.price)}</span><span class="lun">${un}</span>${res(lk)}</div>`);
+      rows.push(`<div class="lrow"><span class="lwhen">${esc(label(d))}<small>${KINDS.find(([k_]) => k_ === k)[1]}</small></span><span class="lpick">${esc(lk.pick)}<small>${esc(lk.away)} @ ${esc(lk.home)}${lk.actual != null ? ` · finished with ${lk.actual}` : ''}</small></span><span class="lpr">${odds(lk.price)}</span><span class="lun">${un}</span>${res(lk)}</div>`);
     }));
-    el.innerHTML = `<div class="gl lhd">Locks</div><div class="mstats prstats">${tile('Game locks', wl(rec.game), 'won-lost')}${tile('Player locks', wl(rec.player), 'won-lost')}${tile('Units', `${u >= 0 ? '+' : '−'}${Math.abs(u).toFixed(2)}`, '1 unit per lock at the listed price', u > 0 ? 'up' : u < 0 ? 'dn' : '')}</div>
+    el.innerHTML = `<div class="gl lhd">Locks</div><div class="mstats prstats">${KINDS.map(([k, l]) => tile(`${l} locks`, wl(rec[k]), 'won-lost')).join('')}${tile('Units', `${u >= 0 ? '+' : '−'}${Math.abs(u).toFixed(2)}`, '1 unit per lock at the listed price', u > 0 ? 'up' : u < 0 ? 'dn' : '')}</div>
       <div class="llist">${rows.join('') || '<p class="pnote" style="padding:0 0 10px">No graded locks yet. Every lock is saved before its game and graded after it, misses included.</p>'}</div>`;
   }
   return { strip, load, card, bind, locks, match, norm, esc };

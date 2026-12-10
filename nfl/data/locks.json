@@ -244,7 +244,7 @@
    "away": "PIT",
    "home": "JAX",
    "time": "2026-12-15T01:15Z",
-   "made": "2026-12-10T04:50Z"
+   "made": "2026-12-10T05:01Z"
   },
   "game_runners": [
    {
@@ -347,7 +347,7 @@
    "away": "MIN",
    "home": "NE",
    "time": "2026-12-11T01:15Z",
-   "made": "2026-12-10T04:50Z"
+   "made": "2026-12-10T05:01Z"
   },
   "player_runners": [
    {
@@ -450,6 +450,7 @@
     "home": "NE",
     "time": "2026-12-11T01:15Z"
    }
-  ]
+  ],
+  "player_sun_runners": []
  }
 }

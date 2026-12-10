@@ -117,9 +117,9 @@
   // ---------- lock of the week ----------
   const LK = D.locks;
   const pane = (kind) => {
-    const c = LK.week[kind], R = LK.record[kind];
+    const c = LK.week[kind], R = LK.record[kind] || { w: 0, l: 0, p: 0, units: 0 };
     const rec = `<div class="lkrec"><span>Record <b>${R.w}–${R.l}${R.p ? `–${R.p}` : ''}</b></span><span>Units <b>${R.units >= 0 ? '+' : ''}${R.units.toFixed(2)}</b></span></div>`;
-    if (!c) return `<div class="lkpane" data-k="${kind}"${kind === 'game' ? '' : ' hidden'}><p class="pnote">${kind === 'player' ? 'Player props are pulled for games within a day and a half of kickoff, to stay inside the free odds plan.' : 'No game line this week cleared our checks.'}</p>${rec}</div>`;
+    if (!c) return `<div class="lkpane" data-k="${kind}"${kind === 'game' ? '' : ' hidden'}><p class="pnote">${kind === 'player_sun' ? 'Sunday props come in Saturday morning: odds are only pulled within a day and a half of kickoff, to stay inside the free odds plan.' : kind === 'player' ? 'No Thursday or Monday night prop cleared our checks yet. Props are pulled within a day and a half of kickoff.' : 'No game line this week cleared our checks.'}</p>${rec}</div>`;
     const runners = (LK.week[kind + '_runners'] || []).slice(0, 4).map((r) => `<tr><td>${esc(r.pick)}<small>${esc(r.away)} @ ${esc(r.home)}</small></td><td>${odds(r.price)}</td><td>${Math.round(r.book * 100)}%</td><td>${Math.round(r.ours * 100)}%</td><td>+${(r.edge * 100).toFixed(1)}%</td></tr>`).join('');
     return `<div class="lkpane" data-k="${kind}"${kind === 'game' ? '' : ' hidden'}>
       <div class="lkpick">${esc(c.pick)} <span>${odds(c.price)} · DraftKings</span></div>
@@ -127,7 +127,7 @@
       <div class="mstat6 lkst"><div><span class="gl">Book says</span><b>${Math.round(c.book * 100)}%</b><small>its price, margin removed</small></div><div><span class="gl">We say</span><b class="gold">${Math.round(c.ours * 100)}%</b><small>halfway between our ${c.raw != null ? Math.round(c.raw * 100) + '%' : 'sims'} and the book</small></div><div><span class="gl">Edge</span><b>+${(c.edge * 100).toFixed(1)}%</b><small>our chance minus the book's</small></div></div>
       ${runners ? `<details class="lkrun"><summary>Runners-up</summary><table class="bxt"><thead><tr><th>Bet</th><th>Price</th><th>Book</th><th>Us</th><th>Edge</th></tr></thead><tbody>${runners}</tbody></table></details>` : ''}${rec}</div>`;
   };
-  $('lock').innerHTML = `<div class="lkhead"><span class="lkword">Lock of the week</span><div class="bxtabs"><button class="lktab bxtab on" data-k="game">Game lock</button><button class="lktab bxtab" data-k="player">Player lock</button></div></div>${pane('game')}${pane('player')}
+  $('lock').innerHTML = `<div class="lkhead"><span class="lkword">Lock of the week</span><div class="bxtabs"><button class="lktab bxtab on" data-k="game">Game lock</button><button class="lktab bxtab" data-k="player">Thu/Mon player</button><button class="lktab bxtab" data-k="player_sun">Sunday player</button></div></div>${pane('game')}${pane('player')}${pane('player_sun')}
     <p class="foot nbfoot">Just for fun, not betting advice. In 2024-25 the closing betting lines were more accurate than this model, and betting its side against the spread won ${V ? (V.ats.win * 100).toFixed(1) : '–'}% (about 52.4% is needed to break even). So "We say" meets the book halfway. Locks freeze at kickoff and are graded after the game.</p>`;
   $('lock').addEventListener('click', (e) => {
     const b = e.target.closest('.lktab'); if (!b) return;
@@ -143,7 +143,7 @@
     $('recSub').textContent = IX.length ? `Since ${IX.slice().sort((a, b) => a.first.localeCompare(b.first))[0].label.replace('Wk', 'Week')}` : '';
     $('recStats').innerHTML = st(`${right} / ${n}`, 'Games picked right', n ? `${Math.round((right / n) * 100)}%` : 'grading starts after the first games finish') +
       st(IX.length, 'Weeks saved', 'use the week scroller to look back');
-    H.locks($('lockRec'), LK.record, [{ week: D.week, ...LK.week }, ...(LK.history || [])].filter((d) => d.game || d.player), (d) => `Wk ${d.week}`);
+    H.locks($('lockRec'), LK.record, [{ week: D.week, ...LK.week }, ...(LK.history || [])].filter((d) => d.game || d.player || d.player_sun), (d) => `Wk ${d.week}`);
   }
 
   // ---------- backtest ----------
