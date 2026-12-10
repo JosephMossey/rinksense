@@ -244,7 +244,7 @@
    "away": "PIT",
    "home": "JAX",
    "time": "2026-12-15T01:15Z",
-   "made": "2026-12-10T05:01Z"
+   "made": "2026-12-10T07:12Z"
   },
   "game_runners": [
    {
@@ -253,11 +253,11 @@
     "pick": "Over 41.5",
     "line": 41.5,
     "side": "over",
-    "price": -114.0,
-    "ours": 0.616,
-    "book": 0.5087,
-    "edge": 0.1074,
-    "ev": 0.358,
+    "price": -115.0,
+    "ours": 0.6171,
+    "book": 0.5108,
+    "edge": 0.1063,
+    "ev": 0.3524,
     "raw": 0.7234,
     "away": "IND",
     "home": "PHI",
@@ -347,7 +347,7 @@
    "away": "MIN",
    "home": "NE",
    "time": "2026-12-11T01:15Z",
-   "made": "2026-12-10T05:01Z"
+   "made": "2026-12-10T07:12Z"
   },
   "player_runners": [
    {
@@ -437,14 +437,14 @@
     "player": "Mack Hollins",
     "pid": "Mack Hollins",
     "team": "NE",
-    "pick": "Mack Hollins over 31.5 receiving yards",
+    "pick": "Mack Hollins over 30.5 receiving yards",
     "side": "over",
-    "line": 31.5,
-    "price": -112,
-    "ours": 0.5885,
-    "raw": 0.677,
-    "book": 0.5,
-    "edge": 0.0885,
+    "line": 30.5,
+    "price": -115,
+    "ours": 0.5979,
+    "raw": 0.6894,
+    "book": 0.5063,
+    "edge": 0.0915,
     "proj": 45,
     "away": "MIN",
     "home": "NE",
