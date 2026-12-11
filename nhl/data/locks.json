@@ -14,7 +14,9 @@
    "away": "STL",
    "home": "UTA",
    "time": "2026-12-11T02:00:00Z",
-   "made": "2026-12-10T07:12Z"
+   "made": "2026-12-10T07:12Z",
+   "result": "win",
+   "units": 1.9
   },
   "game_runners": [
    {
@@ -88,6 +90,101 @@
     "away": "PIT",
     "home": "FLA",
     "time": "2026-12-11T00:00:00Z"
+   }
+  ],
+  "player_runners": []
+ },
+ "2026-12-11": {
+  "game": {
+   "gid": "2026020513",
+   "type": "spread",
+   "pick": "LAK -1.5",
+   "team": "LAK",
+   "line": -1.5,
+   "price": 185.0,
+   "ours": 0.4038,
+   "book": 0.3364,
+   "edge": 0.0674,
+   "ev": 0.1508,
+   "away": "LAK",
+   "home": "SJS",
+   "time": "2026-12-12T03:00:00Z",
+   "made": "2026-12-11T07:15Z"
+  },
+  "game_runners": [
+   {
+    "gid": "2026020513",
+    "type": "moneyline",
+    "pick": "LAK to win",
+    "team": "LAK",
+    "price": -130.0,
+    "ours": 0.6013,
+    "book": 0.5427,
+    "edge": 0.0585,
+    "ev": 0.0638,
+    "away": "LAK",
+    "home": "SJS",
+    "time": "2026-12-12T03:00:00Z"
+   },
+   {
+    "gid": "2026020510",
+    "type": "spread",
+    "pick": "DET -1.5",
+    "team": "DET",
+    "line": -1.5,
+    "price": 220.0,
+    "ours": 0.353,
+    "book": 0.2998,
+    "edge": 0.0532,
+    "ev": 0.1296,
+    "away": "NYR",
+    "home": "DET",
+    "time": "2026-12-12T00:00:00Z"
+   },
+   {
+    "gid": "2026020511",
+    "type": "spread",
+    "pick": "PHI -1.5",
+    "team": "PHI",
+    "line": -1.5,
+    "price": 142.0,
+    "ours": 0.4432,
+    "book": 0.3962,
+    "edge": 0.047,
+    "ev": 0.0725,
+    "away": "CGY",
+    "home": "PHI",
+    "time": "2026-12-12T00:00:00Z"
+   },
+   {
+    "gid": "2026020511",
+    "type": "total",
+    "pick": "Under 5.5",
+    "line": 5.5,
+    "side": "under",
+    "price": 110.0,
+    "ours": 0.5019,
+    "book": 0.4573,
+    "edge": 0.0446,
+    "ev": 0.054,
+    "away": "CGY",
+    "home": "PHI",
+    "time": "2026-12-12T00:00:00Z"
+   },
+   {
+    "gid": "2026020512",
+    "type": "spread",
+    "pick": "CAR -1.5",
+    "team": "CAR",
+    "line": -1.5,
+    "price": -155.0,
+    "ours": 0.6266,
+    "book": 0.583,
+    "edge": 0.0436,
+    "ev": 0.0309,
+    "away": "NYI",
+    "home": "CAR",
+    "time": "2026-12-12T00:00:00Z"
    }
   ],
   "player_runners": []

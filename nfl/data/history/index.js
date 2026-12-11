@@ -1,1 +1,1 @@
-window.RS_HIST_INDEX={"2026-13":{"key":"2026-13","label":"Wk 13","n":14,"right":8,"wrong":6,"pending":0,"first":"2026-12-04T01:15Z"},"2026-14":{"key":"2026-14","label":"Wk 14","n":15,"right":0,"wrong":0,"pending":15,"first":"2026-12-11T01:15Z"}};
+window.RS_HIST_INDEX={"2026-13":{"key":"2026-13","label":"Wk 13","n":14,"right":8,"wrong":6,"pending":0,"first":"2026-12-04T01:15Z"},"2026-14":{"key":"2026-14","label":"Wk 14","n":15,"right":1,"wrong":0,"pending":14,"first":"2026-12-11T01:15Z"}};
