@@ -109,7 +109,9 @@
    "away": "LAK",
    "home": "SJS",
    "time": "2026-12-12T03:00:00Z",
-   "made": "2026-12-11T07:15Z"
+   "made": "2026-12-11T07:15Z",
+   "result": "loss",
+   "units": -1.0
   },
   "game_runners": [
    {
@@ -185,6 +187,101 @@
     "away": "NYI",
     "home": "CAR",
     "time": "2026-12-12T00:00:00Z"
+   }
+  ],
+  "player_runners": []
+ },
+ "2026-12-12": {
+  "game": {
+   "gid": "2026020521",
+   "type": "moneyline",
+   "pick": "DET to win",
+   "team": "DET",
+   "price": 160.0,
+   "ours": 0.4829,
+   "book": 0.3691,
+   "edge": 0.1138,
+   "ev": 0.2555,
+   "away": "FLA",
+   "home": "DET",
+   "time": "2026-12-13T00:00:00Z",
+   "made": "2026-12-12T07:11Z"
+  },
+  "game_runners": [
+   {
+    "gid": "2026020521",
+    "type": "spread",
+    "pick": "DET +1.5",
+    "team": "DET",
+    "line": 1.5,
+    "price": -155.0,
+    "ours": 0.6708,
+    "book": 0.583,
+    "edge": 0.0878,
+    "ev": 0.1036,
+    "away": "FLA",
+    "home": "DET",
+    "time": "2026-12-13T00:00:00Z"
+   },
+   {
+    "gid": "2026020525",
+    "type": "total",
+    "pick": "Under 6.5",
+    "line": 6.5,
+    "side": "under",
+    "price": -122.0,
+    "ours": 0.6015,
+    "book": 0.5261,
+    "edge": 0.0754,
+    "ev": 0.0945,
+    "away": "VAN",
+    "home": "LAK",
+    "time": "2026-12-13T03:00:00Z"
+   },
+   {
+    "gid": "2026020514",
+    "type": "spread",
+    "pick": "NJD -1.5",
+    "team": "NJD",
+    "line": -1.5,
+    "price": 160.0,
+    "ours": 0.4421,
+    "book": 0.3691,
+    "edge": 0.073,
+    "ev": 0.1495,
+    "away": "NJD",
+    "home": "BOS",
+    "time": "2026-12-12T18:00:00Z"
+   },
+   {
+    "gid": "2026020520",
+    "type": "spread",
+    "pick": "OTT -1.5",
+    "team": "OTT",
+    "line": -1.5,
+    "price": 185.0,
+    "ours": 0.399,
+    "book": 0.3364,
+    "edge": 0.0626,
+    "ev": 0.1372,
+    "away": "EDM",
+    "home": "OTT",
+    "time": "2026-12-13T00:00:00Z"
+   },
+   {
+    "gid": "2026020523",
+    "type": "spread",
+    "pick": "DAL -1.5",
+    "team": "DAL",
+    "line": -1.5,
+    "price": 145.0,
+    "ours": 0.443,
+    "book": 0.3908,
+    "edge": 0.0522,
+    "ev": 0.0854,
+    "away": "STL",
+    "home": "DAL",
+    "time": "2026-12-13T01:00:00Z"
    }
   ],
   "player_runners": []
