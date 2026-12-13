@@ -205,7 +205,9 @@
    "away": "FLA",
    "home": "DET",
    "time": "2026-12-13T00:00:00Z",
-   "made": "2026-12-12T07:11Z"
+   "made": "2026-12-12T07:11Z",
+   "result": "loss",
+   "units": -1.0
   },
   "game_runners": [
    {
@@ -282,6 +284,101 @@
     "away": "STL",
     "home": "DAL",
     "time": "2026-12-13T01:00:00Z"
+   }
+  ],
+  "player_runners": []
+ },
+ "2026-12-13": {
+  "game": {
+   "gid": "2026020529",
+   "type": "total",
+   "pick": "Under 6.5",
+   "line": 6.5,
+   "side": "under",
+   "price": 120.0,
+   "ours": 0.559,
+   "book": 0.4365,
+   "edge": 0.1225,
+   "ev": 0.2298,
+   "away": "ANA",
+   "home": "TOR",
+   "time": "2026-12-14T00:00:00Z",
+   "made": "2026-12-13T05:44Z"
+  },
+  "game_runners": [
+   {
+    "gid": "2026020527",
+    "type": "total",
+    "pick": "Over 6.5",
+    "line": 6.5,
+    "side": "over",
+    "price": 102.0,
+    "ours": 0.5507,
+    "book": 0.4739,
+    "edge": 0.0768,
+    "ev": 0.1124,
+    "away": "BOS",
+    "home": "CAR",
+    "time": "2026-12-13T18:00:00Z"
+   },
+   {
+    "gid": "2026020530",
+    "type": "spread",
+    "pick": "TBL -1.5",
+    "team": "TBL",
+    "line": -1.5,
+    "price": 190.0,
+    "ours": 0.3804,
+    "book": 0.331,
+    "edge": 0.0494,
+    "ev": 0.1032,
+    "away": "TBL",
+    "home": "STL",
+    "time": "2026-12-14T01:00:00Z"
+   },
+   {
+    "gid": "2026020529",
+    "type": "moneyline",
+    "pick": "ANA to win",
+    "team": "ANA",
+    "price": 110.0,
+    "ours": 0.505,
+    "book": 0.4573,
+    "edge": 0.0478,
+    "ev": 0.0606,
+    "away": "ANA",
+    "home": "TOR",
+    "time": "2026-12-14T00:00:00Z"
+   },
+   {
+    "gid": "2026020529",
+    "type": "spread",
+    "pick": "ANA +1.5",
+    "team": "ANA",
+    "line": 1.5,
+    "price": -218.0,
+    "ours": 0.6999,
+    "book": 0.6575,
+    "edge": 0.0424,
+    "ev": 0.021,
+    "away": "ANA",
+    "home": "TOR",
+    "time": "2026-12-14T00:00:00Z"
+   },
+   {
+    "gid": "2026020527",
+    "type": "spread",
+    "pick": "CAR -1.5",
+    "team": "CAR",
+    "line": -1.5,
+    "price": -142.0,
+    "ours": 0.5966,
+    "book": 0.5635,
+    "edge": 0.0331,
+    "ev": 0.0167,
+    "away": "BOS",
+    "home": "CAR",
+    "time": "2026-12-13T18:00:00Z"
    }
   ],
   "player_runners": []
