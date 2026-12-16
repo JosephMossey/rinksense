@@ -533,5 +533,106 @@
    "actual": 235.0,
    "units": 0.885
   }
+ },
+ "15": {
+  "game": {
+   "gid": "401873128",
+   "type": "total",
+   "pick": "Over 38.5",
+   "line": 38.5,
+   "side": "over",
+   "price": -116.0,
+   "ours": 0.6026,
+   "book": 0.5142,
+   "edge": 0.0884,
+   "ev": 0.2867,
+   "raw": 0.691,
+   "away": "BAL",
+   "home": "PIT",
+   "time": "2026-12-20T18:00Z",
+   "made": "2026-12-16T07:08Z"
+  },
+  "game_runners": [
+   {
+    "gid": "401873138",
+    "type": "moneyline",
+    "pick": "DET to win",
+    "team": "DET",
+    "price": 179.0,
+    "ours": 0.4276,
+    "book": 0.3443,
+    "edge": 0.0832,
+    "ev": 0.4251,
+    "raw": 0.5108,
+    "away": "DET",
+    "home": "MIN",
+    "time": "2026-12-21T01:20Z"
+   },
+   {
+    "gid": "401873132",
+    "type": "moneyline",
+    "pick": "JAX to win",
+    "team": "JAX",
+    "price": 152.0,
+    "ours": 0.4627,
+    "book": 0.3812,
+    "edge": 0.0815,
+    "ev": 0.3713,
+    "raw": 0.5442,
+    "away": "JAX",
+    "home": "HOU",
+    "time": "2026-12-20T18:00Z"
+   },
+   {
+    "gid": "401873132",
+    "type": "spread",
+    "pick": "JAX +3.5",
+    "team": "JAX",
+    "line": 3.5,
+    "price": -120.0,
+    "ours": 0.5996,
+    "book": 0.5217,
+    "edge": 0.0778,
+    "ev": 0.2419,
+    "raw": 0.6774,
+    "away": "JAX",
+    "home": "HOU",
+    "time": "2026-12-20T18:00Z"
+   },
+   {
+    "gid": "401873134",
+    "type": "total",
+    "pick": "Over 42.5",
+    "line": 42.5,
+    "side": "over",
+    "price": -114.0,
+    "ours": 0.5865,
+    "book": 0.5098,
+    "edge": 0.0767,
+    "ev": 0.245,
+    "raw": 0.6632,
+    "away": "NO",
+    "home": "TB",
+    "time": "2026-12-20T18:00Z"
+   },
+   {
+    "gid": "401873136",
+    "type": "spread",
+    "pick": "LA -3.5",
+    "team": "LA",
+    "line": -3.5,
+    "price": -109.0,
+    "ours": 0.5704,
+    "book": 0.4989,
+    "edge": 0.0715,
+    "ev": 0.2308,
+    "raw": 0.6419,
+    "away": "DAL",
+    "home": "LA",
+    "time": "2026-12-20T21:25Z"
+   }
+  ],
+  "player_runners": [],
+  "player_sun_runners": []
  }
 }

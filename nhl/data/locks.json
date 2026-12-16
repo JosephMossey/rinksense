@@ -632,7 +632,9 @@
    "away": "NYR",
    "home": "NJD",
    "time": "2026-12-16T00:00:00Z",
-   "made": "2026-12-15T11:36Z"
+   "made": "2026-12-15T11:36Z",
+   "result": "loss",
+   "units": -1.0
   },
   "game_runners": [
    {
@@ -730,7 +732,10 @@
    "away": "FLA",
    "home": "BOS",
    "time": "2026-12-16T00:00:00Z",
-   "made": "2026-12-15T11:36Z"
+   "made": "2026-12-15T11:36Z",
+   "actual": 2,
+   "result": "loss",
+   "units": -1.0
   },
   "player_runners": [
    {
@@ -844,5 +849,100 @@
     "time": "2026-12-16T00:00:00Z"
    }
   ]
+ },
+ "2026-12-16": {
+  "game": {
+   "gid": "2026020548",
+   "type": "total",
+   "pick": "Under 6.5",
+   "line": 6.5,
+   "side": "under",
+   "price": -118.0,
+   "ours": 0.5608,
+   "book": 0.5174,
+   "edge": 0.0434,
+   "ev": 0.0361,
+   "away": "NYI",
+   "home": "COL",
+   "time": "2026-12-17T02:00:00Z",
+   "made": "2026-12-16T07:07Z"
+  },
+  "game_runners": [
+   {
+    "gid": "2026020549",
+    "type": "spread",
+    "pick": "VAN +1.5",
+    "team": "VAN",
+    "line": 1.5,
+    "price": -105.0,
+    "ours": 0.5291,
+    "book": 0.4892,
+    "edge": 0.0399,
+    "ev": 0.033,
+    "away": "VAN",
+    "home": "ANA",
+    "time": "2026-12-17T02:00:00Z"
+   },
+   {
+    "gid": "2026020549",
+    "type": "total",
+    "pick": "Under 6.5",
+    "line": 6.5,
+    "side": "under",
+    "price": 124.0,
+    "ours": 0.4642,
+    "book": 0.4279,
+    "edge": 0.0363,
+    "ev": 0.0398,
+    "away": "VAN",
+    "home": "ANA",
+    "time": "2026-12-17T02:00:00Z"
+   },
+   {
+    "gid": "2026020549",
+    "type": "moneyline",
+    "pick": "VAN to win",
+    "team": "VAN",
+    "price": 215.0,
+    "ours": 0.3364,
+    "book": 0.3042,
+    "edge": 0.0321,
+    "ev": 0.0595,
+    "away": "VAN",
+    "home": "ANA",
+    "time": "2026-12-17T02:00:00Z"
+   },
+   {
+    "gid": "2026020547",
+    "type": "total",
+    "pick": "Under 5.5",
+    "line": 5.5,
+    "side": "under",
+    "price": 114.0,
+    "ours": 0.4767,
+    "book": 0.4486,
+    "edge": 0.0281,
+    "ev": 0.0201,
+    "away": "NYR",
+    "home": "PHI",
+    "time": "2026-12-17T00:30:00Z"
+   },
+   {
+    "gid": "2026020547",
+    "type": "spread",
+    "pick": "PHI -1.5",
+    "team": "PHI",
+    "line": -1.5,
+    "price": 170.0,
+    "ours": 0.3814,
+    "book": 0.3553,
+    "edge": 0.0261,
+    "ev": 0.0298,
+    "away": "NYR",
+    "home": "PHI",
+    "time": "2026-12-17T00:30:00Z"
+   }
+  ],
+  "player_runners": []
  }
 }
