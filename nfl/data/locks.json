@@ -549,7 +549,9 @@
    "away": "NYJ",
    "home": "ARI",
    "time": "2026-12-20T21:05Z",
-   "made": "2026-12-20T18:40Z"
+   "made": "2026-12-20T18:40Z",
+   "result": "loss",
+   "units": -1.0
   },
   "game_runners": [
    {
@@ -640,15 +642,15 @@
     "player": "Tommy DeVito",
     "pid": "Tommy DeVito",
     "team": "NE",
-    "pick": "Tommy DeVito over 159.5 passing yards",
+    "pick": "Tommy DeVito over 158.5 passing yards",
     "side": "over",
-    "line": 159.5,
-    "price": -113,
-    "ours": 0.7243,
-    "raw": 0.9465,
-    "book": 0.5021,
-    "edge": 0.2222,
-    "proj": 298,
+    "line": 158.5,
+    "price": -112,
+    "ours": 0.7214,
+    "raw": 0.9428,
+    "book": 0.5,
+    "edge": 0.2214,
+    "proj": 300,
     "away": "NE",
     "home": "KC",
     "time": "2026-12-22T01:15Z"
@@ -720,15 +722,15 @@
     "player": "DeMario Douglas",
     "pid": "DeMario Douglas",
     "team": "NE",
-    "pick": "DeMario Douglas over 23.5 receiving yards",
+    "pick": "DeMario Douglas over 22.5 receiving yards",
     "side": "over",
-    "line": 23.5,
-    "price": -109,
-    "ours": 0.6614,
-    "raw": 0.8291,
-    "book": 0.4937,
-    "edge": 0.1677,
-    "proj": 52,
+    "line": 22.5,
+    "price": -114,
+    "ours": 0.6692,
+    "raw": 0.8342,
+    "book": 0.5042,
+    "edge": 0.165,
+    "proj": 53,
     "away": "NE",
     "home": "KC",
     "time": "2026-12-22T01:15Z"
@@ -879,7 +881,10 @@
    "away": "DEN",
    "home": "LV",
    "time": "2026-12-20T21:25Z",
-   "made": "2026-12-20T18:40Z"
+   "made": "2026-12-20T18:40Z",
+   "result": "win",
+   "actual": 224.0,
+   "units": 0.885
   }
  }
 }
