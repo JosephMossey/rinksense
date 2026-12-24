@@ -4263,7 +4263,9 @@
    "away": "OKC",
    "home": "NOP",
    "time": "2026-12-24T01:00Z",
-   "made": "2026-12-23T20:04Z"
+   "made": "2026-12-23T20:04Z",
+   "result": "win",
+   "units": 0.962
   },
   "game_runners": [
    {
@@ -4363,7 +4365,10 @@
    "away": "TOR",
    "home": "MEM",
    "time": "2026-12-24T01:00Z",
-   "made": "2026-12-23T20:04Z"
+   "made": "2026-12-23T20:04Z",
+   "actual": 24,
+   "result": "loss",
+   "units": -1.0
   },
   "player_runners": [
    {
@@ -4482,5 +4487,9 @@
     "time": "2026-12-24T00:00Z"
    }
   ]
+ },
+ "2026-12-24": {
+  "game_runners": [],
+  "player_runners": []
  }
 }
