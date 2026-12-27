@@ -1136,26 +1136,6 @@
     "time": "2026-12-27T18:00Z"
    },
    {
-    "gid": "401873153",
-    "type": "prop",
-    "stat": "receiving yards",
-    "player": "Christian McCaffrey",
-    "pid": "Christian McCaffrey",
-    "team": "SF",
-    "pick": "Christian McCaffrey over 39.5 receiving yards",
-    "side": "over",
-    "line": 39.5,
-    "price": -115,
-    "ours": 0.6471,
-    "raw": 0.7879,
-    "book": 0.5063,
-    "edge": 0.1408,
-    "proj": 68,
-    "away": "SF",
-    "home": "KC",
-    "time": "2026-12-27T21:25Z"
-   },
-   {
     "gid": "401873144",
     "type": "prop",
     "stat": "passing yards",
@@ -1214,6 +1194,26 @@
     "away": "CAR",
     "home": "PIT",
     "time": "2026-12-27T18:00Z"
+   },
+   {
+    "gid": "401873153",
+    "type": "prop",
+    "stat": "receiving yards",
+    "player": "Christian McCaffrey",
+    "pid": "Christian McCaffrey",
+    "team": "SF",
+    "pick": "Christian McCaffrey over 43.5 receiving yards",
+    "side": "over",
+    "line": 43.5,
+    "price": -114,
+    "ours": 0.6267,
+    "raw": 0.7491,
+    "book": 0.5042,
+    "edge": 0.1224,
+    "proj": 68,
+    "away": "SF",
+    "home": "KC",
+    "time": "2026-12-27T21:25Z"
    }
   ],
   "player_sun": {
