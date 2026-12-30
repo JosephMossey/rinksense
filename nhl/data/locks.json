@@ -3071,7 +3071,9 @@
    "away": "VGK",
    "home": "CHI",
    "time": "2026-12-30T01:00:00Z",
-   "made": "2026-12-29T21:24Z"
+   "made": "2026-12-29T21:24Z",
+   "result": "loss",
+   "units": -1.0
   },
   "game_runners": [
    {
@@ -3168,7 +3170,10 @@
    "away": "CAR",
    "home": "PIT",
    "time": "2026-12-30T00:00:00Z",
-   "made": "2026-12-29T21:24Z"
+   "made": "2026-12-29T21:24Z",
+   "actual": 1,
+   "result": "win",
+   "units": 0.833
   },
   "player_runners": [
    {
@@ -3282,5 +3287,98 @@
     "time": "2026-12-30T00:00:00Z"
    }
   ]
+ },
+ "2026-12-30": {
+  "game": {
+   "gid": "2026020640",
+   "type": "total",
+   "pick": "Under 6.5",
+   "line": 6.5,
+   "side": "under",
+   "price": -105.0,
+   "ours": 0.6003,
+   "book": 0.4892,
+   "edge": 0.1111,
+   "ev": 0.172,
+   "away": "SEA",
+   "home": "VAN",
+   "time": "2026-12-31T02:30:00Z",
+   "made": "2026-12-30T23:48Z"
+  },
+  "game_runners": [
+   {
+    "gid": "2026020639",
+    "type": "moneyline",
+    "pick": "BOS to win",
+    "team": "BOS",
+    "price": 114.0,
+    "ours": 0.5404,
+    "book": 0.4486,
+    "edge": 0.0918,
+    "ev": 0.1564,
+    "away": "EDM",
+    "home": "BOS",
+    "time": "2026-12-31T00:30:00Z"
+   },
+   {
+    "gid": "2026020638",
+    "type": "moneyline",
+    "pick": "BUF to win",
+    "team": "BUF",
+    "price": 164.0,
+    "ours": 0.443,
+    "book": 0.3631,
+    "edge": 0.0799,
+    "ev": 0.1694,
+    "away": "BUF",
+    "home": "FLA",
+    "time": "2026-12-31T00:00:00Z"
+   },
+   {
+    "gid": "2026020641",
+    "type": "moneyline",
+    "pick": "LAK to win",
+    "team": "LAK",
+    "price": -155.0,
+    "ours": 0.6506,
+    "book": 0.583,
+    "edge": 0.0676,
+    "ev": 0.0703,
+    "away": "TOR",
+    "home": "LAK",
+    "time": "2026-12-31T03:00:00Z"
+   },
+   {
+    "gid": "2026020639",
+    "type": "spread",
+    "pick": "BOS +1.5",
+    "team": "BOS",
+    "line": 1.5,
+    "price": -225.0,
+    "ours": 0.7257,
+    "book": 0.6636,
+    "edge": 0.0621,
+    "ev": 0.0482,
+    "away": "EDM",
+    "home": "BOS",
+    "time": "2026-12-31T00:30:00Z"
+   },
+   {
+    "gid": "2026020638",
+    "type": "total",
+    "pick": "Over 6.5",
+    "line": 6.5,
+    "side": "over",
+    "price": -110.0,
+    "ours": 0.5599,
+    "book": 0.5,
+    "edge": 0.0599,
+    "ev": 0.0689,
+    "away": "BUF",
+    "home": "FLA",
+    "time": "2026-12-31T00:00:00Z"
+   }
+  ],
+  "player_runners": []
  }
 }
