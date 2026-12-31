@@ -3303,7 +3303,9 @@
    "away": "SEA",
    "home": "VAN",
    "time": "2026-12-31T02:30:00Z",
-   "made": "2026-12-30T23:48Z"
+   "made": "2026-12-30T23:48Z",
+   "result": "win",
+   "units": 0.952
   },
   "game_runners": [
    {
@@ -3377,6 +3379,99 @@
     "away": "BUF",
     "home": "FLA",
     "time": "2026-12-31T00:00:00Z"
+   }
+  ],
+  "player_runners": []
+ },
+ "2026-12-31": {
+  "game": {
+   "gid": "2026020649",
+   "type": "spread",
+   "pick": "DAL -1.5",
+   "team": "DAL",
+   "line": -1.5,
+   "price": 180.0,
+   "ours": 0.4471,
+   "book": 0.3425,
+   "edge": 0.1046,
+   "ev": 0.2519,
+   "away": "NYR",
+   "home": "DAL",
+   "time": "2027-01-01T02:00:00Z",
+   "made": "2026-12-31T21:03Z"
+  },
+  "game_runners": [
+   {
+    "gid": "2026020649",
+    "type": "moneyline",
+    "pick": "DAL to win",
+    "team": "DAL",
+    "price": -135.0,
+    "ours": 0.6527,
+    "book": 0.5514,
+    "edge": 0.1013,
+    "ev": 0.1362,
+    "away": "NYR",
+    "home": "DAL",
+    "time": "2027-01-01T02:00:00Z"
+   },
+   {
+    "gid": "2026020647",
+    "type": "total",
+    "pick": "Under 6.5",
+    "line": 6.5,
+    "side": "under",
+    "price": -105.0,
+    "ours": 0.5319,
+    "book": 0.4892,
+    "edge": 0.0427,
+    "ev": 0.0385,
+    "away": "COL",
+    "home": "UTA",
+    "time": "2026-12-31T23:00:00Z"
+   },
+   {
+    "gid": "2026020647",
+    "type": "moneyline",
+    "pick": "UTA to win",
+    "team": "UTA",
+    "price": 110.0,
+    "ours": 0.4946,
+    "book": 0.4573,
+    "edge": 0.0373,
+    "ev": 0.0386,
+    "away": "COL",
+    "home": "UTA",
+    "time": "2026-12-31T23:00:00Z"
+   },
+   {
+    "gid": "2026020648",
+    "type": "moneyline",
+    "pick": "CGY to win",
+    "team": "CGY",
+    "price": 114.0,
+    "ours": 0.4812,
+    "book": 0.4486,
+    "edge": 0.0326,
+    "ev": 0.0297,
+    "away": "WPG",
+    "home": "CGY",
+    "time": "2027-01-01T01:00:00Z"
+   },
+   {
+    "gid": "2026020649",
+    "type": "total",
+    "pick": "Over 6.5",
+    "line": 6.5,
+    "side": "over",
+    "price": 114.0,
+    "ours": 0.4793,
+    "book": 0.4486,
+    "edge": 0.0307,
+    "ev": 0.0257,
+    "away": "NYR",
+    "home": "DAL",
+    "time": "2027-01-01T02:00:00Z"
    }
   ],
   "player_runners": []
